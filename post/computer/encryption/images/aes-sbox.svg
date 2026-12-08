@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-label="How the AES S-box is generated: GF(2^8) multiplicative inverse of polynomial a(x) followed by an affine transformation, with worked example 0x53 to 0xED">
+  <rect width="960" height="440" fill="#f7f9fb"/>
+  <text x="480" y="28" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#263238">How the AES S-Box Is Generated</text>
+  <text x="480" y="48" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#607d8b">Every entry in the 16×16 lookup table is computed deterministically from a two-step formula (no magic hand-picked numbers)</text>
+
+  <!-- ==================== SECTION A: PIPELINE ==================== -->
+  <text x="24" y="74" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#455a64">A. Formula applied to every input byte a ∈ {0x00 .. 0xFF}</text>
+
+  <!-- Input a -->
+  <rect x="24" y="86" width="144" height="114" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5" rx="8"/>
+  <text x="96" y="110" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d47a1">Input Byte a</text>
+  <rect x="38" y="122" width="116" height="30" fill="#ffffff" stroke="#1565c0" stroke-width="1" rx="4"/>
+  <text x="96" y="141" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#0d47a1">0x00 .. 0xFF</text>
+  <text x="96" y="172" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">hi nibble → row</text>
+  <text x="96" y="187" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">lo nibble → col</text>
+
+  <line x1="168" y1="143" x2="196" y2="143" stroke="#37474f" stroke-width="2"/>
+  <polygon points="196,143 188,138 188,148" fill="#37474f"/>
+
+  <!-- Step 1: GF(2^8) inverse -->
+  <rect x="196" y="86" width="248" height="114" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5" rx="8"/>
+  <text x="320" y="109" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1b5e20">Step 1: Inverse in GF(2⁸)</text>
+  <rect x="208" y="120" width="224" height="36" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="4"/>
+  <text x="320" y="136" text-anchor="middle" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#1b5e20">a(x) · b(x) ≡ 1 mod m(x)</text>
+  <text x="320" y="150" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#33691e">m(x) = x⁸ + x⁴ + x³ + x + 1</text>
+  <text x="320" y="174" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#33691e">mod wraps back to 8 bits (0x00 → 0x00)</text>
+  <text x="320" y="190" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#1b5e20">Goal: strong nonlinearity</text>
+
+  <line x1="444" y1="143" x2="472" y2="143" stroke="#37474f" stroke-width="2"/>
+  <polygon points="472,143 464,138 464,148" fill="#37474f"/>
+  <text x="458" y="133" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#37474f">b</text>
+
+  <!-- Step 2: Affine transform -->
+  <rect x="472" y="86" width="280" height="114" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.5" rx="8"/>
+  <text x="612" y="109" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#4a148c">Step 2: Affine Transform</text>
+  <rect x="486" y="120" width="252" height="36" fill="#ffffff" stroke="#6a1b9a" stroke-width="1" rx="4"/>
+  <text x="612" y="136" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#4a148c">b ⊕ rotl(b,1) ⊕ rotl(b,2)</text>
+  <text x="612" y="150" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#4a148c">⊕ rotl(b,3) ⊕ rotl(b,4) ⊕ 0x63</text>
+  <text x="612" y="174" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#6a1b9a">Breaks simple algebraic structure</text>
+  <text x="612" y="190" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#4a148c">Goal: no fixed points (S(a) ≠ a, S(a) ≠ ~a)</text>
+
+  <line x1="752" y1="143" x2="780" y2="143" stroke="#37474f" stroke-width="2"/>
+  <polygon points="780,143 772,138 772,148" fill="#37474f"/>
+
+  <!-- Output S-box entry -->
+  <rect x="780" y="86" width="156" height="114" fill="#fce4ec" stroke="#c2185b" stroke-width="1.5" rx="8"/>
+  <text x="858" y="110" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#880e4f">S-Box Table</text>
+  <rect x="794" y="122" width="128" height="30" fill="#ffffff" stroke="#c2185b" stroke-width="1" rx="4"/>
+  <text x="858" y="141" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#880e4f">SBox[row][col]</text>
+  <text x="858" y="172" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#ad1457">256-byte table built once</text>
+  <text x="858" y="187" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#ad1457">SubBytes just looks it up</text>
+
+  <!-- ==================== SECTION B: WORKED EXAMPLE ==================== -->
+  <text x="24" y="226" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#455a64">B. Worked example: computing SBox[5][3] for input a = 0x53</text>
+
+  <rect x="24" y="236" width="912" height="184" fill="#ffffff" stroke="#546e7a" stroke-width="1.3" rx="8"/>
+
+  <!-- Example Step 1 -->
+  <rect x="40" y="254" width="218" height="148" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.2" rx="6"/>
+  <text x="149" y="276" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1b5e20">1. Inverse of 0x53 in GF(2⁸)</text>
+  <text x="149" y="302" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#263238">a = 0x53 (01010011)</text>
+  <text x="149" y="324" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#33691e">0x53 · 0xCA ≡ 1 mod m(x)</text>
+  <rect x="64" y="340" width="170" height="32" fill="#ffffff" stroke="#2e7d32" stroke-width="1.1" rx="4"/>
+  <text x="149" y="360" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#1b5e20">b = 0xCA (11001010)</text>
+  <text x="149" y="390" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#558b2f">(Equivalently, b = a²⁵⁴ in GF(2⁸))</text>
+
+  <line x1="258" y1="328" x2="286" y2="328" stroke="#37474f" stroke-width="1.8"/>
+  <polygon points="286,328 278,323 278,333" fill="#37474f"/>
+
+  <!-- Example Step 2: Bitwise XOR stack -->
+  <rect x="286" y="254" width="320" height="148" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.2" rx="6"/>
+  <text x="446" y="275" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#4a148c">2. XOR rotated copies of b = 0xCA with 0x63</text>
+  <g font-family="Consolas, monospace" font-size="10" fill="#37474f">
+    <text x="304" y="296">rotl(b, 0) :  1100 1010</text>
+    <text x="304" y="311">rotl(b, 1) :  1001 0101</text>
+    <text x="304" y="326">rotl(b, 2) :  0010 1011</text>
+    <text x="304" y="341">rotl(b, 3) :  0101 0110</text>
+    <text x="304" y="356">rotl(b, 4) :  1010 1100</text>
+    <text x="304" y="371" fill="#6a1b9a">const 0x63 :  0110 0011</text>
+    <line x1="304" y1="378" x2="588" y2="378" stroke="#6a1b9a" stroke-width="1.1"/>
+    <text x="304" y="394" font-weight="700" fill="#4a148c">XOR result :  1110 1101  =  0xED</text>
+  </g>
+
+  <line x1="606" y1="328" x2="634" y2="328" stroke="#37474f" stroke-width="1.8"/>
+  <polygon points="634,328 626,323 626,333" fill="#37474f"/>
+
+  <!-- Example Result + Edge cases -->
+  <rect x="634" y="254" width="286" height="148" fill="#fce4ec" stroke="#c2185b" stroke-width="1.2" rx="6"/>
+  <text x="777" y="276" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#880e4f">3. Store in table &amp; inverse</text>
+
+  <rect x="650" y="288" width="254" height="32" fill="#ffffff" stroke="#c2185b" stroke-width="1.1" rx="4"/>
+  <text x="777" y="308" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#880e4f">SBox[row 5][col 3] = 0xED</text>
+
+  <text x="652" y="342" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#880e4f">• For a = 0x00: inv is 0x00 → S(0x00) = 0x63</text>
+  <text x="652" y="362" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#880e4f">• Every byte maps 1-to-1 (invertible).</text>
+  <text x="652" y="382" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#880e4f">• Inverse S-box: undo affine first, then GF(2⁸) inv.</text>
+</svg>

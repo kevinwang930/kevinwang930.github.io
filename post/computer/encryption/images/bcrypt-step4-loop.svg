@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="350" viewBox="0 0 960 350" role="img" aria-label="bcrypt Step 4: Expensive key-setup loop repeating 2^cost times alternating ExpandKey with password and salt">
+  <rect width="960" height="350" fill="#f7f9fb"/>
+  <text x="480" y="28" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#263238">Step 4: Expensive Key-Setup Loop (2^cost Iterations)</text>
+  <text x="480" y="48" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#607d8b">Alternates password and salt expansions 2^cost times with salt=0 — every iteration depends on the mutated (P, S) from the previous one</text>
+
+  <!-- ==================== INCOMING STATE ==================== -->
+  <rect x="24" y="106" width="144" height="128" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5" rx="8"/>
+  <text x="96" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d47a1">From Step 3</text>
+  <rect x="38" y="144" width="116" height="44" fill="#ffffff" stroke="#1565c0" stroke-width="1.1" rx="5"/>
+  <text x="96" y="164" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#0d47a1">(P, S0..S3)</text>
+  <text x="96" y="180" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">4,168 B state</text>
+  <text x="96" y="210" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#1565c0">already mixed with</text>
+  <text x="96" y="223" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#1565c0">salt + password</text>
+
+  <!-- Arrow incoming -> loop -->
+  <line x1="168" y1="170" x2="206" y2="170" stroke="#37474f" stroke-width="2"/>
+  <polygon points="206,170 198,165 198,175" fill="#37474f"/>
+
+  <!-- ==================== LOOP CONTAINER ==================== -->
+  <rect x="206" y="68" width="538" height="224" fill="#f1f8e9" stroke="#2e7d32" stroke-width="1.6" stroke-dasharray="6 3" rx="8"/>
+  <text x="224" y="92" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1b5e20">Repeat 2^cost times  (e.g. cost = 12 → 4,096 iterations)</text>
+
+  <!-- Pass A: ExpandKey(state, 0, password) -->
+  <rect x="226" y="110" width="228" height="114" fill="#ffffff" stroke="#f9a825" stroke-width="1.5" rx="7"/>
+  <rect x="226" y="110" width="228" height="28" fill="#fff8e1" stroke="#f9a825" stroke-width="1.2" rx="6"/>
+  <text x="340" y="129" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#e65100">Pass A: ExpandKey(state, 0, pw)</text>
+  <text x="340" y="156" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#5d4037">1. XOR password cyclically into P[0..17]</text>
+  <text x="340" y="174" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#5d4037">2. 521 sequential Blowfish encryptions</text>
+  <text x="340" y="192" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#795548">(salt halves = 0, so B ⊕ 0 = B)</text>
+  <text x="340" y="212" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#2e7d32">→ overwrites all P &amp; S0..S3</text>
+
+  <!-- Arrow Pass A -> Pass B -->
+  <line x1="454" y1="167" x2="496" y2="167" stroke="#2e7d32" stroke-width="2"/>
+  <polygon points="496,167 488,162 488,172" fill="#2e7d32"/>
+  <text x="475" y="157" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#1b5e20">P', S'</text>
+
+  <!-- Pass B: ExpandKey(state, 0, salt) -->
+  <rect x="496" y="110" width="228" height="114" fill="#ffffff" stroke="#1565c0" stroke-width="1.5" rx="7"/>
+  <rect x="496" y="110" width="228" height="28" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.2" rx="6"/>
+  <text x="610" y="129" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#0d47a1">Pass B: ExpandKey(state, 0, salt)</text>
+  <text x="610" y="156" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#37474f">1. XOR 16B salt cyclically into P[0..17]</text>
+  <text x="610" y="174" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#37474f">2. 521 sequential Blowfish encryptions</text>
+  <text x="610" y="192" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#546e7a">(salt argument = 0; salt used as key)</text>
+  <text x="610" y="212" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#2e7d32">→ overwrites all P &amp; S0..S3</text>
+
+  <!-- Loop-back arrow along bottom of loop container -->
+  <path d="M 610 224 L 610 264 L 340 264 L 340 224" fill="none" stroke="#2e7d32" stroke-width="1.8"/>
+  <polygon points="340,224 335,232 345,232" fill="#2e7d32"/>
+  <rect x="372" y="254" width="206" height="20" fill="#f1f8e9"/>
+  <text x="475" y="268" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#1b5e20">next iteration (k = 1 .. 2^cost)</text>
+
+  <!-- Arrow loop -> output -->
+  <line x1="744" y1="170" x2="782" y2="170" stroke="#37474f" stroke-width="2"/>
+  <polygon points="782,170 774,165 774,175" fill="#37474f"/>
+
+  <!-- ==================== OUTPUT FINAL STATE ==================== -->
+  <rect x="782" y="106" width="154" height="128" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.5" rx="8"/>
+  <text x="859" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#4a148c">Final Key State</text>
+  <rect x="796" y="144" width="126" height="44" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="859" y="164" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">(P*, S0*..S3*)</text>
+  <text x="859" y="180" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#6a1b9a">ready for Step 5</text>
+  <text x="859" y="210" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#6a1b9a">depends on every</text>
+  <text x="859" y="223" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#6a1b9a">previous round</text>
+
+  <!-- ==================== WORK SUMMARY BAR ==================== -->
+  <rect x="24" y="304" width="912" height="32" fill="#eceff1" stroke="#b0bec5" stroke-width="1" rx="5"/>
+  <text x="480" y="324" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#263238">Total ExpandKey work (Steps 3–4):  (1 + 2 × 2^cost) × 521 blocks  →  at cost=12:  8,193 × 521 = 4,268,553 Blowfish encryptions</text>
+</svg>

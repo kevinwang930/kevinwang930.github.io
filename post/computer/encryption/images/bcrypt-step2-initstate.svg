@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" role="img" aria-label="bcrypt Step 2: InitState copies fractional hex digits of pi into Blowfish P-array and four S-boxes">
+  <rect width="960" height="360" fill="#f7f9fb"/>
+  <text x="480" y="28" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#263238">Step 2: Initialize Blowfish State (InitState) from π</text>
+  <text x="480" y="48" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#607d8b">Copy the first 1,042 32-bit words (4,168 bytes) of the fractional hexadecimal digits of π into P[0..17] and S0..S3</text>
+
+  <!-- ==================== PI SOURCE BANNER ==================== -->
+  <rect x="24" y="66" width="912" height="62" fill="#eceff1" stroke="#546e7a" stroke-width="1.4" rx="8"/>
+  <text x="480" y="88" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#263238">Fractional Hexadecimal Digits of π (nothing-up-my-sleeve constants)</text>
+  <text x="480" y="112" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#37474f">π = 3. <tspan font-weight="700" fill="#1b5e20">243F6A88 85A308D3 13198A2E … 8979FB1B</tspan>  <tspan font-weight="700" fill="#6a1b9a">D1310BA6 98DFB5AC … 4B7A70E9 … 3AC372E6</tspan> …</text>
+
+  <!-- Split arrows from pi banner -->
+  <line x1="210" y1="128" x2="210" y2="158" stroke="#2e7d32" stroke-width="1.8"/>
+  <polygon points="210,158 205,150 215,150" fill="#2e7d32"/>
+  <text x="220" y="147" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#2e7d32">first 18 words (72 B)</text>
+
+  <line x1="660" y1="128" x2="660" y2="158" stroke="#6a1b9a" stroke-width="1.8"/>
+  <polygon points="660,158 655,150 665,150" fill="#6a1b9a"/>
+  <text x="670" y="147" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#6a1b9a">next 1,024 words (4,096 B)</text>
+
+  <!-- ==================== LEFT: P-ARRAY ==================== -->
+  <rect x="24" y="158" width="372" height="162" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5" rx="8"/>
+  <text x="210" y="180" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1b5e20">P-array: P[0..17] (18 × 32-bit words = 72 B)</text>
+
+  <!-- P cells -->
+  <rect x="40" y="194" width="160" height="24" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="3"/>
+  <text x="120" y="210" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#1b5e20">P[0]  = 0x243F6A88</text>
+
+  <rect x="220" y="194" width="160" height="24" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="3"/>
+  <text x="300" y="210" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#1b5e20">P[1]  = 0x85A308D3</text>
+
+  <rect x="40" y="224" width="160" height="24" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="3"/>
+  <text x="120" y="240" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#1b5e20">P[2]  = 0x13198A2E</text>
+
+  <rect x="220" y="224" width="160" height="24" fill="#ffffff" stroke="#81c784" stroke-width="1" stroke-dasharray="3 2" rx="3"/>
+  <text x="300" y="240" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#33691e">. . . P[3] .. P[16] . . .</text>
+
+  <rect x="40" y="254" width="340" height="24" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="3"/>
+  <text x="210" y="270" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#1b5e20">P[17] = 0x8979FB1B</text>
+
+  <text x="210" y="304" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#2e7d32">Subkeys XORed in Blowfish’s 16 Feistel rounds (+ 2 final XORs)</text>
+
+  <!-- ==================== RIGHT: FOUR S-BOXES ==================== -->
+  <rect x="420" y="158" width="516" height="162" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.5" rx="8"/>
+  <text x="678" y="180" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#4a148c">Four S-boxes: S0..S3 (4 × 256 × 32-bit words = 4 KiB)</text>
+
+  <!-- S0..S3 columns -->
+  <rect x="436" y="194" width="114" height="92" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="493" y="212" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">S0[0..255]</text>
+  <line x1="444" y1="218" x2="542" y2="218" stroke="#e1bee7" stroke-width="1"/>
+  <text x="493" y="234" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#4a148c">[0] 0xD1310BA6</text>
+  <text x="493" y="249" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#4a148c">[1] 0x98DFB5AC</text>
+  <text x="493" y="264" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#7b1fa2">⋮ (1,024 B)</text>
+  <text x="493" y="279" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#7b1fa2">[255] …</text>
+
+  <rect x="560" y="194" width="114" height="92" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="617" y="212" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">S1[0..255]</text>
+  <line x1="568" y1="218" x2="666" y2="218" stroke="#e1bee7" stroke-width="1"/>
+  <text x="617" y="234" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#4a148c">[0] 0x4B7A70E9</text>
+  <text x="617" y="254" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#7b1fa2">⋮ (1,024 B)</text>
+  <text x="617" y="279" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#7b1fa2">[255] …</text>
+
+  <rect x="684" y="194" width="114" height="92" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="741" y="212" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">S2[0..255]</text>
+  <line x1="692" y1="218" x2="790" y2="218" stroke="#e1bee7" stroke-width="1"/>
+  <text x="741" y="234" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#4a148c">[0] 0xE93D5A68</text>
+  <text x="741" y="254" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#7b1fa2">⋮ (1,024 B)</text>
+  <text x="741" y="279" text-anchor="middle" font-family="Consolas, monospace" font-size="8.5" fill="#7b1fa2">[255] …</text>
+
+  <rect x="808" y="194" width="114" height="92" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="865" y="212" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">S3[0..255]</text>
+  <line x1="816" y1="218" x2="914" y2="218" stroke="#e1bee7" stroke-width="1"/>
+  <text x="865" y="234" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#4a148c">[0] 0x3A39CE37</text>
+  <text x="865" y="254" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#7b1fa2">⋮ (1,024 B)</text>
+  <text x="865" y="279" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#4a148c">[255] 0x3AC372E6</text>
+
+  <text x="678" y="304" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6a1b9a">Mutable 4 KiB lookup tables used inside Blowfish’s F(L) function</text>
+
+  <!-- Footer -->
+  <text x="480" y="344" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#546e7a">Public, fixed starting state (identical for every hash) — immediately overwritten by ExpandKey in Steps 3 and 4.</text>
+</svg>
