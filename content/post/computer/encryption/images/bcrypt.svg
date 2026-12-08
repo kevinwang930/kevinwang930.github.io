@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-label="bcrypt password hashing and login verification flow">
+  <rect width="960" height="520" fill="#f7f9fb"/>
+  <text x="480" y="28" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#263238">bcrypt: Password Hashing and Verification Flow</text>
+  <text x="480" y="48" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#607d8b">Expensive Blowfish key setup (2^cost loops) followed by 64 ECB passes over a fixed 24-byte string</text>
+
+  <!-- ==================== TOP SECTION: HASHING ==================== -->
+  <text x="24" y="72" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#455a64">A. Hashing a new password (registration)</text>
+
+  <!-- Column 1: Inputs -->
+  <rect x="24" y="82" width="176" height="258" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5" rx="8"/>
+  <text x="112" y="104" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d47a1">Inputs</text>
+
+  <rect x="36" y="118" width="152" height="58" fill="#fff8e1" stroke="#f9a825" stroke-width="1.2" rx="5"/>
+  <text x="112" y="141" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#e65100">password</text>
+  <text x="112" y="160" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#795548">secret, max 72 bytes</text>
+
+  <rect x="36" y="190" width="152" height="58" fill="#ffffff" stroke="#1565c0" stroke-width="1.2" rx="5"/>
+  <text x="112" y="213" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#0d47a1">salt (128 bits)</text>
+  <text x="112" y="232" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#546e7a">fresh from CSPRNG</text>
+
+  <rect x="36" y="262" width="152" height="58" fill="#ffffff" stroke="#1565c0" stroke-width="1.2" rx="5"/>
+  <text x="112" y="285" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#0d47a1">cost (4..31)</text>
+  <text x="112" y="304" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#546e7a">e.g. 12 = 4,096 loops</text>
+
+  <!-- Arrow Col 1 -> Col 2 -->
+  <line x1="200" y1="211" x2="230" y2="211" stroke="#37474f" stroke-width="2"/>
+  <polygon points="230,211 222,206 222,216" fill="#37474f"/>
+
+  <!-- Column 2: Phase 1 EksBlowfishSetup -->
+  <rect x="230" y="82" width="322" height="258" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5" rx="8"/>
+  <text x="391" y="104" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1b5e20">Phase 1: EksBlowfishSetup (the slow part)</text>
+
+  <rect x="246" y="116" width="290" height="36" fill="#ffffff" stroke="#2e7d32" stroke-width="1.1" rx="5"/>
+  <text x="391" y="138" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#1b5e20">1. InitState() — load P &amp; S0..S3 from π</text>
+
+  <line x1="391" y1="152" x2="391" y2="168" stroke="#2e7d32" stroke-width="1.6"/>
+  <polygon points="391,168 387,161 395,161" fill="#2e7d32"/>
+
+  <rect x="246" y="168" width="290" height="36" fill="#ffffff" stroke="#2e7d32" stroke-width="1.1" rx="5"/>
+  <text x="391" y="190" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#1b5e20">2. ExpandKey(state, salt, password)</text>
+
+  <line x1="391" y1="204" x2="391" y2="220" stroke="#2e7d32" stroke-width="1.6"/>
+  <polygon points="391,220 387,213 395,213" fill="#2e7d32"/>
+
+  <!-- Loop box -->
+  <rect x="246" y="220" width="290" height="106" fill="#f1f8e9" stroke="#2e7d32" stroke-width="1.3" stroke-dasharray="5 3" rx="6"/>
+  <text x="258" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1b5e20">3. Repeat 2^cost times:</text>
+
+  <rect x="258" y="248" width="234" height="28" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="4"/>
+  <text x="375" y="266" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#33691e">ExpandKey(state, 0, password)</text>
+
+  <line x1="375" y1="276" x2="375" y2="288" stroke="#2e7d32" stroke-width="1.3"/>
+  <polygon points="375,288 371,282 379,282" fill="#2e7d32"/>
+
+  <rect x="258" y="288" width="234" height="28" fill="#ffffff" stroke="#2e7d32" stroke-width="1" rx="4"/>
+  <text x="375" y="306" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#33691e">ExpandKey(state, 0, salt)</text>
+
+  <!-- Loop-back arrow inside loop box -->
+  <path d="M 492 302 L 516 302 L 516 262 L 492 262" fill="none" stroke="#2e7d32" stroke-width="1.5"/>
+  <polygon points="492,262 499,258 499,266" fill="#2e7d32"/>
+
+  <!-- Arrow Col 2 -> Col 3 -->
+  <line x1="552" y1="211" x2="584" y2="211" stroke="#37474f" stroke-width="2"/>
+  <polygon points="584,211 576,206 576,216" fill="#37474f"/>
+  <text x="568" y="200" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#455a64">P, S</text>
+
+  <!-- Column 3: Phase 2 Tag -->
+  <rect x="584" y="82" width="180" height="258" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.5" rx="8"/>
+  <text x="674" y="104" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#4a148c">Phase 2: Hash Tag</text>
+
+  <rect x="596" y="118" width="156" height="58" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="674" y="138" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6a1b9a">Fixed 24-byte constant:</text>
+  <text x="674" y="158" text-anchor="middle" font-family="Consolas, monospace" font-size="9" font-weight="700" fill="#4a148c">OrpheanBeholderScryDoubt</text>
+
+  <line x1="674" y1="176" x2="674" y2="196" stroke="#6a1b9a" stroke-width="1.6"/>
+  <polygon points="674,196 670,189 678,189" fill="#6a1b9a"/>
+
+  <rect x="596" y="196" width="156" height="62" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="674" y="218" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">Blowfish-ECB</text>
+  <text x="674" y="236" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" fill="#6a1b9a">repeat 64× (3 blocks each)</text>
+  <text x="674" y="250" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#7b1fa2">= 192 block encryptions</text>
+
+  <line x1="674" y1="258" x2="674" y2="278" stroke="#6a1b9a" stroke-width="1.6"/>
+  <polygon points="674,278 670,271 678,271" fill="#6a1b9a"/>
+
+  <rect x="596" y="278" width="156" height="44" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1" rx="5"/>
+  <text x="674" y="298" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">192-bit ciphertext</text>
+  <text x="674" y="314" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#6a1b9a">first 23 bytes encoded</text>
+
+  <!-- Arrow Col 3 -> Col 4 -->
+  <line x1="764" y1="211" x2="794" y2="211" stroke="#37474f" stroke-width="2"/>
+  <polygon points="794,211 786,206 786,216" fill="#37474f"/>
+
+  <!-- Column 4: Stored Record -->
+  <rect x="794" y="82" width="142" height="258" fill="#fce4ec" stroke="#c2185b" stroke-width="1.5" rx="8"/>
+  <text x="865" y="104" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#880e4f">Stored Record</text>
+
+  <rect x="806" y="118" width="118" height="36" fill="#ffffff" stroke="#c2185b" stroke-width="1.1" rx="4"/>
+  <text x="865" y="135" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#880e4f">$2b$</text>
+  <text x="865" y="149" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#ad1457">version (4 chars)</text>
+
+  <rect x="806" y="162" width="118" height="36" fill="#ffffff" stroke="#c2185b" stroke-width="1.1" rx="4"/>
+  <text x="865" y="179" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#880e4f">12$</text>
+  <text x="865" y="193" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#ad1457">cost (3 chars)</text>
+
+  <rect x="806" y="206" width="118" height="44" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.1" rx="4"/>
+  <text x="865" y="225" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#0d47a1">salt</text>
+  <text x="865" y="241" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">22 chars (16 bytes)</text>
+
+  <rect x="806" y="258" width="118" height="44" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.1" rx="4"/>
+  <text x="865" y="277" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#4a148c">hash</text>
+  <text x="865" y="293" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#6a1b9a">31 chars (23 bytes)</text>
+
+  <text x="865" y="325" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#880e4f">60 chars total</text>
+
+  <!-- ==================== BOTTOM SECTION: VERIFICATION ==================== -->
+  <text x="24" y="366" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#455a64">B. Login verification (never decrypted — recomputed with the stored salt &amp; cost)</text>
+
+  <rect x="24" y="376" width="912" height="128" fill="#ffffff" stroke="#546e7a" stroke-width="1.3" rx="8"/>
+
+  <!-- Box 1: Stored record -->
+  <rect x="40" y="396" width="166" height="62" fill="#fce4ec" stroke="#c2185b" stroke-width="1.2" rx="6"/>
+  <text x="123" y="420" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#880e4f">Stored Record</text>
+  <text x="123" y="440" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#ad1457">parse cost, salt, hash</text>
+
+  <!-- Arrow Box 1 -> Box 3 (cost + salt) -->
+  <line x1="206" y1="427" x2="238" y2="427" stroke="#37474f" stroke-width="1.8"/>
+  <polygon points="238,427 230,422 230,432" fill="#37474f"/>
+
+  <!-- Box 2: Candidate password + extracted params -->
+  <rect x="238" y="396" width="160" height="62" fill="#fff8e1" stroke="#f9a825" stroke-width="1.2" rx="6"/>
+  <text x="318" y="420" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#e65100">Login Input</text>
+  <text x="318" y="440" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#795548">candidate + salt + cost</text>
+
+  <!-- Arrow Box 2 -> Box 3 -->
+  <line x1="398" y1="427" x2="430" y2="427" stroke="#37474f" stroke-width="1.8"/>
+  <polygon points="430,427 422,422 422,432" fill="#37474f"/>
+
+  <!-- Box 3: Re-run bcrypt -->
+  <rect x="430" y="396" width="174" height="62" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.2" rx="6"/>
+  <text x="517" y="420" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1b5e20">Run bcrypt again</text>
+  <text x="517" y="440" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#33691e">→ computed hash</text>
+
+  <!-- Arrow Box 3 -> Box 4 -->
+  <line x1="604" y1="427" x2="636" y2="427" stroke="#37474f" stroke-width="1.8"/>
+  <polygon points="636,427 628,422 628,432" fill="#37474f"/>
+
+  <!-- Box 4: Constant-time compare -->
+  <rect x="636" y="396" width="166" height="62" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.2" rx="6"/>
+  <text x="719" y="420" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#0d47a1">Constant-Time Compare</text>
+  <text x="719" y="440" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#1565c0">computed == stored?</text>
+
+  <!-- Routed line for stored hash underneath -->
+  <path d="M 123 458 L 123 486 L 719 486 L 719 458" fill="none" stroke="#c2185b" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <polygon points="719,458 715,466 723,466" fill="#c2185b"/>
+  <rect x="345" y="476" width="152" height="18" fill="#ffffff"/>
+  <text x="421" y="489" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#880e4f">stored hash (31 chars)</text>
+
+  <!-- Arrow Box 4 -> Box 5 -->
+  <line x1="802" y1="427" x2="830" y2="427" stroke="#37474f" stroke-width="1.8"/>
+  <polygon points="830,427 822,422 822,432" fill="#37474f"/>
+
+  <!-- Box 5: Accept / Reject -->
+  <rect x="830" y="396" width="90" height="62" fill="#eceff1" stroke="#546e7a" stroke-width="1.2" rx="6"/>
+  <text x="875" y="421" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#2e7d32">Accept</text>
+  <text x="875" y="442" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#c62828">or Reject</text>
+</svg>

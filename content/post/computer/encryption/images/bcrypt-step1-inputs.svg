@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320" role="img" aria-label="bcrypt Step 1: Prepare inputs — password capped at 72 bytes, random 128-bit salt split into two 64-bit halves, and cost factor">
+  <rect width="960" height="320" fill="#f7f9fb"/>
+  <text x="480" y="28" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#263238">Step 1: Prepare Inputs (password, salt, cost)</text>
+  <text x="480" y="48" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#607d8b">Normalize the UTF-8 password (≤ 72 bytes), generate a fresh 128-bit CSPRNG salt, and choose the exponential cost factor</text>
+
+  <!-- ==================== CARD 1: PASSWORD ==================== -->
+  <rect x="24" y="66" width="328" height="232" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5" rx="8"/>
+  <text x="188" y="88" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#e65100">1. Password (UTF-8, max 72 bytes)</text>
+
+  <rect x="40" y="102" width="296" height="44" fill="#ffffff" stroke="#f9a825" stroke-width="1.1" rx="5"/>
+  <text x="188" y="120" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#5d4037">"correct horse" + NUL</text>
+  <text x="188" y="137" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#795548">63 6F 72 72 65 63 74 20 68 6F 72 73 65 00</text>
+
+  <!-- Arrow down -->
+  <line x1="188" y1="146" x2="188" y2="168" stroke="#f9a825" stroke-width="1.6"/>
+  <polygon points="188,168 184,161 192,161" fill="#f9a825"/>
+
+  <!-- 72-byte ceiling bar -->
+  <rect x="40" y="168" width="218" height="38" fill="#ffe082" stroke="#f9a825" stroke-width="1.2" rx="4"/>
+  <text x="149" y="185" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#5d4037">Bytes 0..71 kept (14 B here)</text>
+  <text x="149" y="199" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#795548">in $2b$/$2y$, trailing 0x00 included if &lt; 72 B</text>
+
+  <rect x="262" y="168" width="74" height="38" fill="#ffcdd2" stroke="#c62828" stroke-width="1.2" stroke-dasharray="4 2" rx="4"/>
+  <text x="299" y="185" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#b71c1c">Byte 72+</text>
+  <text x="299" y="199" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#c62828">ignored</text>
+
+  <!-- Caveat box -->
+  <rect x="40" y="220" width="296" height="62" fill="#ffffff" stroke="#ffe082" stroke-width="1.1" rx="5"/>
+  <text x="52" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#e65100">Why 72 bytes?</text>
+  <text x="52" y="254" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#5d4037">Matches Blowfish’s 18 × 4 B = 72-byte P-array.</text>
+  <text x="52" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#5d4037">An embedded NUL (0x00) ends input early (C string).</text>
+
+  <!-- ==================== CARD 2: SALT ==================== -->
+  <rect x="372" y="66" width="308" height="232" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5" rx="8"/>
+  <text x="526" y="88" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0d47a1">2. Salt (128 bits = 16 bytes)</text>
+
+  <rect x="388" y="102" width="276" height="38" fill="#ffffff" stroke="#1565c0" stroke-width="1.1" rx="5"/>
+  <text x="526" y="119" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0d47a1">CSPRNG (fresh random per user)</text>
+  <text x="526" y="133" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">e.g. getrandom / openssl rand / SecureRandom</text>
+
+  <line x1="526" y1="140" x2="526" y2="164" stroke="#1565c0" stroke-width="1.6"/>
+  <polygon points="526,164 522,157 530,157" fill="#1565c0"/>
+
+  <!-- salt_L and salt_R -->
+  <rect x="388" y="164" width="134" height="50" fill="#ffffff" stroke="#1565c0" stroke-width="1.2" rx="5"/>
+  <text x="455" y="182" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#0d47a1">salt_L (64 bits)</text>
+  <text x="455" y="198" text-anchor="middle" font-family="Consolas, monospace" font-size="8.8" fill="#37474f">58 7F B5 C4 A3 3F 2D 5A</text>
+  <text x="455" y="210" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#546e7a">bytes 0..7 (odd blocks)</text>
+
+  <rect x="530" y="164" width="134" height="50" fill="#ffffff" stroke="#1565c0" stroke-width="1.2" rx="5"/>
+  <text x="597" y="182" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#0d47a1">salt_R (64 bits)</text>
+  <text x="597" y="198" text-anchor="middle" font-family="Consolas, monospace" font-size="8.8" fill="#37474f">19 C1 6C 68 E6 BB 04 F3</text>
+  <text x="597" y="210" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="8.5" fill="#546e7a">bytes 8..15 (even blocks)</text>
+
+  <rect x="388" y="226" width="276" height="56" fill="#ffffff" stroke="#90caf9" stroke-width="1.1" rx="5"/>
+  <text x="400" y="244" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#0d47a1">Not secret — stored in record</text>
+  <text x="400" y="260" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#37474f">Prevents identical passwords sharing a hash</text>
+  <text x="400" y="274" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#37474f">and defeats precomputed rainbow tables.</text>
+
+  <!-- ==================== CARD 3: COST ==================== -->
+  <rect x="700" y="66" width="236" height="232" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5" rx="8"/>
+  <text x="818" y="88" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1b5e20">3. Cost Factor (4..31)</text>
+
+  <rect x="716" y="102" width="204" height="52" fill="#ffffff" stroke="#2e7d32" stroke-width="1.2" rx="5"/>
+  <text x="818" y="123" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#1b5e20">cost = 12</text>
+  <text x="818" y="143" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#33691e">loops = 2^12 = 4,096</text>
+
+  <!-- Cost scaling table -->
+  <rect x="716" y="166" width="204" height="116" fill="#ffffff" stroke="#a5d6a7" stroke-width="1.1" rx="5"/>
+  <text x="818" y="184" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#1b5e20">+1 cost doubles the work</text>
+  <line x1="726" y1="191" x2="910" y2="191" stroke="#c8e6c9" stroke-width="1"/>
+  <text x="726" y="209" font-family="Consolas, monospace" font-size="9.5" fill="#37474f">10 → 1,024</text>
+  <text x="910" y="209" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">(OWASP floor)</text>
+  <text x="726" y="229" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#1b5e20">12 → 4,096</text>
+  <text x="910" y="229" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#1b5e20">(4× work)</text>
+  <text x="726" y="249" font-family="Consolas, monospace" font-size="9.5" fill="#37474f">14 → 16,384</text>
+  <text x="910" y="249" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9.5" fill="#546e7a">(16× work)</text>
+  <text x="818" y="272" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="9" fill="#546e7a">Stored in record so policy can grow</text>
+</svg>

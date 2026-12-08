@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="320" viewBox="0 0 1260 320" role="img" aria-label="Client connects through the gateway Netty server to Gateway Handler Mapping, Gateway Web Handler, and the filter chain. The Netty client calls the service, and the response returns along the same path.">
+  <defs>
+    <marker id="gw-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5f9a45"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #ffffff; stroke: #5f9a45; stroke-width: 1.6; }
+    .label { font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; fill: #3f7d34; }
+    .title { font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; fill: #222222; }
+    .group-title { font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #222222; }
+    .note { font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; fill: #333333; }
+    .flow { fill: none; stroke: #5f9a45; stroke-width: 1.6; marker-end: url(#gw-arrow); }
+  </style>
+
+  <rect class="box" x="12" y="136" width="80" height="48" rx="6"/>
+  <text class="label" x="52" y="165" text-anchor="middle">Client</text>
+
+  <rect class="box" x="108" y="8" width="1036" height="304" rx="2" stroke-width="3"/>
+  <text class="title" x="128" y="40">Spring Cloud Gateway</text>
+
+  <rect class="box" x="132" y="124" width="120" height="72" rx="8"/>
+  <text class="label" x="192" y="152" text-anchor="middle">Netty</text>
+  <text class="label" x="192" y="174" text-anchor="middle">Server</text>
+
+  <rect class="box" x="292" y="110" width="146" height="100" rx="8"/>
+  <text class="label" x="365" y="148" text-anchor="middle">Gateway</text>
+  <text class="label" x="365" y="168" text-anchor="middle">Handler</text>
+  <text class="label" x="365" y="188" text-anchor="middle">Mapping</text>
+
+  <rect class="box" x="478" y="110" width="146" height="100" rx="8"/>
+  <text class="label" x="551" y="148" text-anchor="middle">Gateway</text>
+  <text class="label" x="551" y="168" text-anchor="middle">Web</text>
+  <text class="label" x="551" y="188" text-anchor="middle">Handler</text>
+
+  <rect class="box" x="664" y="58" width="280" height="220" rx="18"/>
+  <text class="group-title" x="804" y="86" text-anchor="middle">WebFilter Factories</text>
+  <rect class="box" x="688" y="104" width="232" height="46" rx="6"/>
+  <text class="label" x="804" y="132" text-anchor="middle">Filter</text>
+  <text class="note" x="700" y="166">Request</text>
+  <text class="note" x="908" y="166" text-anchor="end">pre</text>
+  <line x1="700" y1="178" x2="908" y2="178" stroke="#5f9a45" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text class="note" x="700" y="196">Response</text>
+  <text class="note" x="908" y="196" text-anchor="end">post</text>
+  <rect class="box" x="688" y="206" width="232" height="46" rx="6"/>
+  <text class="label" x="804" y="234" text-anchor="middle">Filter</text>
+
+  <rect class="box" x="984" y="124" width="128" height="72" rx="8"/>
+  <text class="label" x="1048" y="152" text-anchor="middle">Netty</text>
+  <text class="label" x="1048" y="174" text-anchor="middle">Client</text>
+
+  <rect class="box" x="1168" y="136" width="80" height="48" rx="6"/>
+  <text class="label" x="1208" y="165" text-anchor="middle">Service</text>
+
+  <!-- request, left to right -->
+  <path class="flow" d="M 92 150 C 108 118, 116 122, 132 146"/>
+  <path class="flow" d="M 252 146 L 286 146"/>
+  <path class="flow" d="M 438 146 L 472 146"/>
+  <path class="flow" d="M 624 150 C 648 124, 662 118, 688 127"/>
+  <path class="flow" d="M 920 127 C 948 114, 966 124, 984 146"/>
+  <path class="flow" d="M 1112 146 C 1132 108, 1148 116, 1168 150"/>
+
+  <!-- response, right to left -->
+  <path class="flow" d="M 1168 170 C 1148 212, 1132 208, 1112 174"/>
+  <path class="flow" d="M 984 178 C 966 214, 948 232, 920 229"/>
+  <path class="flow" d="M 688 229 C 662 242, 648 214, 624 180"/>
+  <path class="flow" d="M 478 178 L 444 178"/>
+  <path class="flow" d="M 292 178 L 258 178"/>
+  <path class="flow" d="M 132 178 C 116 212, 108 206, 92 170"/>
+</svg>
