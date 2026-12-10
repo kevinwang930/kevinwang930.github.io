@@ -1,207 +1,481 @@
-<!doctype html><html lang=en-US><head><script type=application/ld+json>{"@context":"http://schema.org","@type":"Website","@id":"https:\/\/kevinwang930.github.io\/","author":{"@type":"Person","name":"Kevin Wang","image":"https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"},"name":"Kevin wang\u0027s blog","description":"\u003cp\u003e本文记录Netty架构与实现\u003c\/p\u003e","url":"https:\/\/kevinwang930.github.io\/post\/java\/netty\/","keywords":"[netty]"}</script><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=generator content="Hugo 0.171.2 with theme Tranquilpeak 0.5.3-BETA"><meta name=author content="Kevin Wang"><meta name=keywords content="netty"><meta name=description content="本文记录Netty架构与实现"><meta property="og:description" content="本文记录Netty架构与实现"><meta property="og:type" content="article"><meta property="og:title" content="Netty Internals"><meta name=twitter:title content="Netty Internals"><meta property="og:url" content="https://kevinwang930.github.io/post/java/netty/"><meta property="twitter:url" content="https://kevinwang930.github.io/post/java/netty/"><meta property="og:site_name" content="Kevin wang's blog"><meta property="og:description" content="本文记录Netty架构与实现"><meta name=twitter:description content="本文记录Netty架构与实现"><meta property="og:locale" content="en"><meta property="article:published_time" content="2024-08-02T13:54:59"><meta property="article:modified_time" content="2024-08-02T13:54:59"><meta property="article:section" content="java"><meta property="article:section" content="network"><meta property="article:section" content="netty"><meta property="article:tag" content="network"><meta property="article:tag" content="netty"><meta name=twitter:card content="summary"><meta name=twitter:site content="@kevinwang930"><meta name=twitter:creator content="@kevinwang930"><meta property="og:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><meta property="twitter:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><title>Netty Internals</title><link rel=icon href=https://kevinwang930.github.io/favicon.png><link rel=canonical href=https://kevinwang930.github.io/post/java/netty/><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css integrity="sha512-iBBXm8fW90+nuLcSKlbmrPcLa0OT92xO1BIsZ+ywDWZCvqsWgccV3gFoRBv0z+8dLJgyAHIhR35VZc2oM/gI1w==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css integrity="sha512-H9jrZiiopUdsLpg94A333EfumgUBpO9MdbxStdeITo+KEIMaNfHNvwyjjDJb+ERPaRS6DpyRlKbvPUasNItRyw==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://kevinwang930.github.io/css/style-h6ccsoet3mzkbb0wngshlfbaweimexgqcxj0h5hu4h82olsdzz6wmqdkajm.min.css><link rel=stylesheet href="https://kevinwang930.github.io/css/custom.css?v=1796752187"></head><body><div id=blog><style>:root{--sidebar-width:0px;--main-content-width:100%}@media only screen and (min-width:768px){:root{--sidebar-width:0px;--main-content-width:720px}}@media only screen and (min-width:1024px){:root{--sidebar-width:0px;--main-content-width:800px}}@media only screen and (min-width:1280px){:root{--sidebar-width:0px;--main-content-width:900px}}body,#main{background-color:#f8fafc!important}.main-content-wrap{max-width:1400px!important;width:100%!important;padding-left:24px!important;padding-right:24px!important;margin:0 auto!important;box-sizing:border-box!important}.codeblock .code pre,figure.highlight .code pre{max-width:min(calc(var(--main-content-width) - 50px),calc(100vw - 90px))!important}.modal{max-width:var(--main-content-width)!important}.post-header-cover .post-header .post-title,.post-header-cover .post-header .post-meta{max-width:var(--main-content-width)!important}#sidebar{display:none!important}#main{width:100%!important;float:none!important;margin-left:0!important;padding-left:0!important;transform:none!important}body{padding-top:60px!important}#header{display:block!important;left:0!important;width:100%!important;transform:none!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-bottom:1px solid rgba(226,232,240,.8)!important;box-shadow:0 4px 20px rgba(0,0,0,2%)!important;z-index:1000!important;height:60px!important}#bottom-bar,.post-bottom-bar{margin-left:0!important;left:0!important;width:100%!important;transform:none!important}.header-container{max-width:1400px!important;margin:0 auto!important;padding-left:24px!important;padding-right:24px!important;display:flex;justify-content:space-between;align-items:center;height:100%;position:relative;box-sizing:border-box}.header-title{text-align:left!important;line-height:60px!important;float:none!important;margin:0!important}.header-title-link{font-size:20px!important;font-weight:700!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;text-decoration:none!important}.header-nav{display:flex;margin-left:auto;margin-right:40px}.header-nav-list{display:flex;list-style:none;margin:0;padding:0;gap:30px}.header-nav-item{margin:0}.header-nav-link{color:#475569!important;font-size:14px!important;font-weight:600!important;line-height:60px!important;display:inline-block;text-transform:uppercase;letter-spacing:.5px;transition:color .2s;text-decoration:none;position:relative}.header-nav-link::after{content:'';position:absolute;width:100%;transform:scaleX(0);height:2px;bottom:14px;left:0;background:linear-gradient(90deg,#4f46e5,#7c3aed)!important;transform-origin:bottom right;transition:transform .3s cubic-bezier(.4,0,.2,1)}.header-nav-link:hover::after{transform:scaleX(1);transform-origin:bottom left}.header-nav-link:hover{color:#1e293b!important;text-decoration:none}.header-right-picture{display:flex;align-items:center}.header-picture{width:36px!important;height:36px!important;border-radius:50%!important;border:2px solid #e0e7ff!important;transition:border-color .2s!important}.header-picture:hover{border-color:#4f46e5!important}.about-page-container{max-width:480px!important;margin:60px auto!important;text-align:center!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:24px!important;padding:48px!important;box-shadow:0 10px 30px -10px rgba(148,163,184,.12),0 1px 3px rgba(0,0,0,5%)!important;transition:transform .3s ease,box-shadow .3s ease!important;box-sizing:border-box!important}.about-page-container:hover{transform:translateY(-5px)!important;box-shadow:0 20px 40px -15px rgba(79,70,229,.15)!important;border-color:rgba(79,70,229,.3)!important}.about-profile-picture{width:120px!important;height:120px!important;border-radius:50%!important;object-fit:cover!important;border:4px solid #e0e7ff!important;box-shadow:0 4px 10px rgba(79,70,229,.1)!important;margin-bottom:20px!important}.about-profile-name{font-size:26px!important;font-weight:800!important;margin-bottom:32px!important;color:#1e293b!important}.about-contact-links{display:flex!important;flex-direction:column!important;gap:16px!important;align-items:stretch!important}.about-contact-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:14px 20px!important;border-radius:12px!important;font-size:15px!important;font-weight:600!important;text-decoration:none!important;transition:all .2s ease-in-out!important;box-sizing:border-box!important}.btn-email{background:#f1f5f9!important;color:#475569!important;border:1px solid #e2e8f0!important}.btn-email:hover{background:#e2e8f0!important;color:#1e293b!important}.btn-github{background:#0f172a!important;color:#fff!important}.btn-github:hover{background:#1e293b!important;box-shadow:0 4px 12px rgba(15,23,42,.2)!important}.blog-layout-container{display:flex!important;flex-direction:row!important;gap:32px!important;align-items:flex-start!important;width:100%!important;margin-top:40px!important;margin-bottom:40px!important}.post-list-column{display:flex!important;flex-direction:column!important;gap:16px!important;flex:1!important;min-width:0!important}.postShorten-card{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:12px!important;padding:0!important;margin-bottom:0!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%),0 2px 8px -1px rgba(148,163,184,3%)!important;transition:transform .3s cubic-bezier(.4,0,.2,1),box-shadow .3s cubic-bezier(.4,0,.2,1),border-color .3s!important;box-sizing:border-box!important;width:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}.postShorten-card:hover{transform:translateY(-3px)!important;box-shadow:0 16px 20px -5px rgba(148,163,184,.1),0 8px 8px -5px rgba(148,163,184,4%)!important;border-color:rgba(79,70,229,.4)!important}@media only screen and (min-width:768px){.postShorten-card.has-thumbnail{flex-direction:row!important;align-items:stretch!important}.postShorten-card-image-wrap{width:240px!important;flex-shrink:0!important;height:auto!important;border-bottom:none!important;border-right:1px solid rgba(226,232,240,.5)!important}}.postShorten-card-image-wrap{width:100%;height:160px;overflow:hidden!important;position:relative!important;background:#f1f5f9!important;border-bottom:1px solid rgba(226,232,240,.5)!important}.postShorten-card-image{width:100%!important;height:100%!important;object-fit:cover!important;transition:transform .5s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-image{transform:scale(1.04)!important}.postShorten-card-content{padding:14px 18px!important;display:flex!important;flex-direction:column!important;flex-grow:1!important;justify-content:space-between!important}.postShorten-card-top{display:flex!important;flex-direction:column!important}.postShorten-card-categories{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin-bottom:4px!important}.postShorten-card-category-tag{font-size:10px!important;font-weight:700!important;color:#4f46e5!important;background:#e0e7ff!important;padding:4px 10px!important;line-height:1.25!important;border-radius:9999px!important;text-transform:uppercase!important;letter-spacing:.5px!important;text-decoration:none!important;transition:background-color .15s,color .15s!important}.postShorten-card-category-tag:hover{background:#c7d2fe!important;color:#3730a3!important;text-decoration:none!important}.postShorten-card-title{font-size:22px!important;font-weight:850!important;margin:0 0 2px!important;line-height:1.3!important}.postShorten-card-title a{color:#1e293b!important;text-decoration:none!important;transition:color .15s!important}.postShorten-card-title a:hover{color:#4f46e5!important;text-decoration:none!important}.postShorten-card-meta{display:flex!important;align-items:center!important;gap:12px!important;font-size:11px!important;color:#94a3b8!important;margin-bottom:5px!important}.postShorten-card-meta i{color:#94a3b8!important}.postShorten-card-date,.postShorten-card-readingtime{display:flex!important;align-items:center!important;gap:5px!important}.postShorten-card-excerpt{font-size:13px!important;color:#64748b!important;line-height:1.45!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;text-overflow:ellipsis!important}.postShorten-card-excerpt p{margin:0!important;padding:0!important;line-height:1.45!important}.postShorten-card-bottom{display:flex!important;flex-direction:column!important;margin-top:6px!important;border-top:1px solid #f1f5f9!important;padding-top:6px!important}.postShorten-card-tags-action{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important}.postShorten-card-tags{display:flex!important;flex-wrap:wrap!important;gap:6px!important}.postShorten-card-tag{font-size:10px!important;font-weight:550!important;color:#64748b!important;background:#f1f5f9!important;padding:4px 10px!important;line-height:1.25!important;border-radius:4px!important;text-decoration:none!important;transition:all .15s!important}.postShorten-card-tag:hover{color:#4f46e5!important;background:#e0e7ff!important;text-decoration:none!important}.postShorten-card-readmore{font-size:12px!important;font-weight:600!important;color:#4f46e5!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;gap:6px!important;transition:color .15s!important}.postShorten-card-readmore i{transition:transform .2s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-readmore i{transform:translateX(4px)!important}.postShorten-card-readmore:hover{color:#3730a3!important;text-decoration:none!important}.pagination-bar{width:100%!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:16px 24px!important;box-shadow:0 4px 20px -2px rgba(148,163,184,5%)!important;box-sizing:border-box!important;display:flex!important;justify-content:center!important}.pagination{margin:0!important;padding:0!important;display:flex!important;align-items:center!important;gap:15px!important;list-style:none!important}.pagination li{display:inline-block!important;margin:0!important}.pagination-number{font-size:13px!important;color:#64748b!important;font-weight:600!important}.sidebar-right{width:280px!important;flex-shrink:0!important;position:sticky!important;top:90px!important}.sidebar-right-widget{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:24px!important;margin-bottom:24px!important;width:100%!important;box-sizing:border-box!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%)!important;transition:transform .3s ease,box-shadow .3s ease!important}.sidebar-right-widget:hover{transform:translateY(-3px)!important;box-shadow:0 12px 25px -5px rgba(148,163,184,.1)!important}.widget-title{font-size:13px!important;font-weight:800!important;color:#1e293b!important;text-transform:uppercase;letter-spacing:1px!important;margin-top:0;margin-bottom:20px!important;border-bottom:none!important;padding-bottom:0!important;border-left:3px solid #4f46e5!important;padding-left:10px!important;line-height:1.2!important}.widget-list{list-style:none;padding:0;margin:0}.widget-list-item{margin-bottom:12px!important;font-size:13px}.widget-list-item:last-child{margin-bottom:0}.widget-link{display:flex;justify-content:space-between;align-items:center;color:#475569!important;text-decoration:none;transition:all .25s ease!important;font-weight:550!important}.widget-link:hover{color:#4f46e5!important;transform:translateX(3px)!important;text-decoration:none}.widget-link.active{color:#4f46e5!important;font-weight:700!important;padding-left:6px!important;border-left:2px solid #4f46e5!important}.widget-count{background:#f1f5f9!important;color:#64748b!important;font-size:10px!important;font-weight:700!important;padding:2px 8px!important;border-radius:20px!important;transition:all .25s ease!important}.widget-link:hover .widget-count,.widget-link.active .widget-count{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;color:#fff!important}.widget-tag-cloud{display:flex;flex-wrap:wrap;gap:8px!important}.widget-tag-item{font-size:11px!important;font-weight:600!important;color:#475569!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;padding:5px 12px!important;border-radius:20px!important;transition:all .3s cubic-bezier(.165,.84,.44,1)!important;text-decoration:none;display:inline-block}.widget-tag-item:hover,.widget-tag-item.active{color:#fff!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;border-color:transparent!important;text-decoration:none}.widget-tag-item:hover{transform:scale(1.05)!important;box-shadow:0 4px 15px rgba(79,70,229,.2)!important}.widget-tag-item.active{box-shadow:0 4px 12px rgba(79,70,229,.15)!important}@media only screen and (max-width:991px){.blog-layout-container{flex-direction:column!important;gap:32px!important}.sidebar-right{width:100%!important;position:static!important;margin-top:20px!important}}@media only screen and (max-width:767px){.header-container{flex-direction:column!important;height:auto!important;padding:12px!important}.header-nav{margin:10px 0 0!important;width:100%!important;justify-content:center!important}.header-nav-list{gap:20px!important}.header-nav-link{line-height:32px!important}.header-right-picture{position:static!important;margin-top:10px!important}body{padding-top:120px!important}#header{height:auto!important}.main-content-wrap{padding-left:16px!important;padding-right:16px!important}.postShorten-card{flex-direction:column!important}.postShorten-card-image-wrap{width:100%!important;height:150px!important;border-right:none!important;border-bottom:1px solid rgba(226,232,240,.5)!important}}</style><header id=header><i id=btn-open-sidebar style=display:none!important></i><div class=header-container><div class=header-title><a class=header-title-link href=https://kevinwang930.github.io/>Kevin wang's blog</a></div><nav class=header-nav><ul class=header-nav-list><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/>Home</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/categories>Categories</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/tags>Tags</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/archives>Archives</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/about/>About</a></li></ul></nav><a class=header-right-picture href=https://kevinwang930.github.io/about/ aria-label=About><img class=header-picture src=https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png alt=Author></a></div></header><nav id=sidebar style=display:none!important></nav><div id=main data-behavior class=hasCoverMetaIn><article class=post id=top><div class="post-header main-content-wrap text-left"><h1 class=post-title>Netty Internals</h1><div class="postShorten-meta post-meta"><time datetime=2024-08-02T13:54:59+08:00>August 2, 2024
+<!doctype html><html lang=en-US><head><script type=application/ld+json>{"@context":"http://schema.org","@type":"Website","@id":"https:\/\/kevinwang930.github.io\/","author":{"@type":"Person","name":"Kevin Wang","image":"https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"},"name":"Kevin wang\u0027s blog","description":"\u003cp\u003eNetty is an asynchronous, event-driven network application framework for building high-performance protocol servers and clients. This post introduces Netty\u0026rsquo;s event model and walks through the core internal implementation of its transport layer (\u003ccode\u003eEventLoop\u003c\/code\u003e, \u003ccode\u003eChannel\u003c\/code\u003e, \u003ccode\u003eChannelPipeline\u003c\/code\u003e, and \u003ccode\u003eServerBootstrap\u003c\/code\u003e) in Netty 4.2.\u003c\/p\u003e","url":"https:\/\/kevinwang930.github.io\/post\/java\/netty\/","keywords":"[netty]"}</script><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=generator content="Hugo 0.172.0 with theme Tranquilpeak 0.5.3-BETA"><meta name=author content="Kevin Wang"><meta name=keywords content="netty"><meta name=description content="Netty is an asynchronous, event-driven network application framework for building high-performance protocol servers and clients. This post introduces Netty&rsquo;s event model and walks through the core internal implementation of its transport layer (EventLoop, Channel, ChannelPipeline, and ServerBootstrap) in Netty 4.2."><meta property="og:description" content="Netty is an asynchronous, event-driven network application framework for building high-performance protocol servers and clients. This post introduces Netty&rsquo;s event model and walks through the core internal implementation of its transport layer (EventLoop, Channel, ChannelPipeline, and ServerBootstrap) in Netty 4.2."><meta property="og:type" content="article"><meta property="og:title" content="Apache Netty Internals"><meta name=twitter:title content="Apache Netty Internals"><meta property="og:url" content="https://kevinwang930.github.io/post/java/netty/"><meta property="twitter:url" content="https://kevinwang930.github.io/post/java/netty/"><meta property="og:site_name" content="Kevin wang's blog"><meta property="og:description" content="Netty is an asynchronous, event-driven network application framework for building high-performance protocol servers and clients. This post introduces Netty&rsquo;s event model and walks through the core internal implementation of its transport layer (EventLoop, Channel, ChannelPipeline, and ServerBootstrap) in Netty 4.2."><meta name=twitter:description content="Netty is an asynchronous, event-driven network application framework for building high-performance protocol servers and clients. This post introduces Netty&rsquo;s event model and walks through the core internal implementation of its transport layer (EventLoop, Channel, ChannelPipeline, and ServerBootstrap) in Netty 4.2."><meta property="og:locale" content="en"><meta property="article:published_time" content="2024-08-02T13:54:59"><meta property="article:modified_time" content="2024-08-02T13:54:59"><meta property="article:section" content="java"><meta property="article:section" content="network"><meta property="article:section" content="netty"><meta property="article:tag" content="network"><meta property="article:tag" content="netty"><meta name=twitter:card content="summary"><meta name=twitter:site content="@kevinwang930"><meta name=twitter:creator content="@kevinwang930"><meta property="og:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><meta property="twitter:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><title>Apache Netty Internals</title><link rel=icon href=https://kevinwang930.github.io/favicon.png><link rel=canonical href=https://kevinwang930.github.io/post/java/netty/><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css integrity="sha512-iBBXm8fW90+nuLcSKlbmrPcLa0OT92xO1BIsZ+ywDWZCvqsWgccV3gFoRBv0z+8dLJgyAHIhR35VZc2oM/gI1w==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css integrity="sha512-H9jrZiiopUdsLpg94A333EfumgUBpO9MdbxStdeITo+KEIMaNfHNvwyjjDJb+ERPaRS6DpyRlKbvPUasNItRyw==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://kevinwang930.github.io/css/style-h6ccsoet3mzkbb0wngshlfbaweimexgqcxj0h5hu4h82olsdzz6wmqdkajm.min.css><link rel=stylesheet href="https://kevinwang930.github.io/css/custom.css?v=1796932740"></head><body><div id=blog><style>:root{--sidebar-width:0px;--main-content-width:100%}@media only screen and (min-width:768px){:root{--sidebar-width:0px;--main-content-width:720px}}@media only screen and (min-width:1024px){:root{--sidebar-width:0px;--main-content-width:800px}}@media only screen and (min-width:1280px){:root{--sidebar-width:0px;--main-content-width:900px}}body,#main{background-color:#f8fafc!important}.main-content-wrap{max-width:1400px!important;width:100%!important;padding-left:24px!important;padding-right:24px!important;margin:0 auto!important;box-sizing:border-box!important}.codeblock .code pre,figure.highlight .code pre{max-width:min(calc(var(--main-content-width) - 50px),calc(100vw - 90px))!important}.modal{max-width:var(--main-content-width)!important}.post-header-cover .post-header .post-title,.post-header-cover .post-header .post-meta{max-width:var(--main-content-width)!important}#sidebar{display:none!important}#main{width:100%!important;float:none!important;margin-left:0!important;padding-left:0!important;transform:none!important}body{padding-top:60px!important}#header{display:block!important;left:0!important;width:100%!important;transform:none!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-bottom:1px solid rgba(226,232,240,.8)!important;box-shadow:0 4px 20px rgba(0,0,0,2%)!important;z-index:1000!important;height:60px!important}#bottom-bar,.post-bottom-bar{margin-left:0!important;left:0!important;width:100%!important;transform:none!important}.header-container{max-width:1400px!important;margin:0 auto!important;padding-left:24px!important;padding-right:24px!important;display:flex;justify-content:space-between;align-items:center;height:100%;position:relative;box-sizing:border-box}.header-title{text-align:left!important;line-height:60px!important;float:none!important;margin:0!important}.header-title-link{font-size:20px!important;font-weight:700!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;text-decoration:none!important}.header-nav{display:flex;margin-left:auto;margin-right:40px}.header-nav-list{display:flex;list-style:none;margin:0;padding:0;gap:30px}.header-nav-item{margin:0}.header-nav-link{color:#475569!important;font-size:14px!important;font-weight:600!important;line-height:60px!important;display:inline-block;text-transform:uppercase;letter-spacing:.5px;transition:color .2s;text-decoration:none;position:relative}.header-nav-link::after{content:'';position:absolute;width:100%;transform:scaleX(0);height:2px;bottom:14px;left:0;background:linear-gradient(90deg,#4f46e5,#7c3aed)!important;transform-origin:bottom right;transition:transform .3s cubic-bezier(.4,0,.2,1)}.header-nav-link:hover::after{transform:scaleX(1);transform-origin:bottom left}.header-nav-link:hover{color:#1e293b!important;text-decoration:none}.header-right-picture{display:flex;align-items:center}.header-picture{width:36px!important;height:36px!important;border-radius:50%!important;border:2px solid #e0e7ff!important;transition:border-color .2s!important}.header-picture:hover{border-color:#4f46e5!important}.about-page-container{max-width:480px!important;margin:60px auto!important;text-align:center!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:24px!important;padding:48px!important;box-shadow:0 10px 30px -10px rgba(148,163,184,.12),0 1px 3px rgba(0,0,0,5%)!important;transition:transform .3s ease,box-shadow .3s ease!important;box-sizing:border-box!important}.about-page-container:hover{transform:translateY(-5px)!important;box-shadow:0 20px 40px -15px rgba(79,70,229,.15)!important;border-color:rgba(79,70,229,.3)!important}.about-profile-picture{width:120px!important;height:120px!important;border-radius:50%!important;object-fit:cover!important;border:4px solid #e0e7ff!important;box-shadow:0 4px 10px rgba(79,70,229,.1)!important;margin-bottom:20px!important}.about-profile-name{font-size:26px!important;font-weight:800!important;margin-bottom:32px!important;color:#1e293b!important}.about-contact-links{display:flex!important;flex-direction:column!important;gap:16px!important;align-items:stretch!important}.about-contact-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:14px 20px!important;border-radius:12px!important;font-size:15px!important;font-weight:600!important;text-decoration:none!important;transition:all .2s ease-in-out!important;box-sizing:border-box!important}.btn-email{background:#f1f5f9!important;color:#475569!important;border:1px solid #e2e8f0!important}.btn-email:hover{background:#e2e8f0!important;color:#1e293b!important}.btn-github{background:#0f172a!important;color:#fff!important}.btn-github:hover{background:#1e293b!important;box-shadow:0 4px 12px rgba(15,23,42,.2)!important}.blog-layout-container{display:flex!important;flex-direction:row!important;gap:32px!important;align-items:flex-start!important;width:100%!important;margin-top:40px!important;margin-bottom:40px!important}.post-list-column{display:flex!important;flex-direction:column!important;gap:16px!important;flex:1!important;min-width:0!important}.postShorten-card{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:12px!important;padding:0!important;margin-bottom:0!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%),0 2px 8px -1px rgba(148,163,184,3%)!important;transition:transform .3s cubic-bezier(.4,0,.2,1),box-shadow .3s cubic-bezier(.4,0,.2,1),border-color .3s!important;box-sizing:border-box!important;width:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}.postShorten-card:hover{transform:translateY(-3px)!important;box-shadow:0 16px 20px -5px rgba(148,163,184,.1),0 8px 8px -5px rgba(148,163,184,4%)!important;border-color:rgba(79,70,229,.4)!important}@media only screen and (min-width:768px){.postShorten-card.has-thumbnail{flex-direction:row!important;align-items:stretch!important}.postShorten-card-image-wrap{width:240px!important;flex-shrink:0!important;height:auto!important;border-bottom:none!important;border-right:1px solid rgba(226,232,240,.5)!important}}.postShorten-card-image-wrap{width:100%;height:160px;overflow:hidden!important;position:relative!important;background:#f1f5f9!important;border-bottom:1px solid rgba(226,232,240,.5)!important}.postShorten-card-image{width:100%!important;height:100%!important;object-fit:cover!important;transition:transform .5s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-image{transform:scale(1.04)!important}.postShorten-card-content{padding:14px 18px!important;display:flex!important;flex-direction:column!important;flex-grow:1!important;justify-content:space-between!important}.postShorten-card-top{display:flex!important;flex-direction:column!important}.postShorten-card-categories{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin-bottom:4px!important}.postShorten-card-category-tag{font-size:10px!important;font-weight:700!important;color:#4f46e5!important;background:#e0e7ff!important;padding:4px 10px!important;line-height:1.25!important;border-radius:9999px!important;text-transform:uppercase!important;letter-spacing:.5px!important;text-decoration:none!important;transition:background-color .15s,color .15s!important}.postShorten-card-category-tag:hover{background:#c7d2fe!important;color:#3730a3!important;text-decoration:none!important}.postShorten-card-title{font-size:22px!important;font-weight:850!important;margin:0 0 2px!important;line-height:1.3!important}.postShorten-card-title a{color:#1e293b!important;text-decoration:none!important;transition:color .15s!important}.postShorten-card-title a:hover{color:#4f46e5!important;text-decoration:none!important}.postShorten-card-meta{display:flex!important;align-items:center!important;gap:12px!important;font-size:11px!important;color:#94a3b8!important;margin-bottom:5px!important}.postShorten-card-meta i{color:#94a3b8!important}.postShorten-card-date,.postShorten-card-readingtime{display:flex!important;align-items:center!important;gap:5px!important}.postShorten-card-excerpt{font-size:13px!important;color:#64748b!important;line-height:1.45!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;text-overflow:ellipsis!important}.postShorten-card-excerpt p{margin:0!important;padding:0!important;line-height:1.45!important}.postShorten-card-bottom{display:flex!important;flex-direction:column!important;margin-top:6px!important;border-top:1px solid #f1f5f9!important;padding-top:6px!important}.postShorten-card-tags-action{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important}.postShorten-card-tags{display:flex!important;flex-wrap:wrap!important;gap:6px!important}.postShorten-card-tag{font-size:10px!important;font-weight:550!important;color:#64748b!important;background:#f1f5f9!important;padding:4px 10px!important;line-height:1.25!important;border-radius:4px!important;text-decoration:none!important;transition:all .15s!important}.postShorten-card-tag:hover{color:#4f46e5!important;background:#e0e7ff!important;text-decoration:none!important}.postShorten-card-readmore{font-size:12px!important;font-weight:600!important;color:#4f46e5!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;gap:6px!important;transition:color .15s!important}.postShorten-card-readmore i{transition:transform .2s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-readmore i{transform:translateX(4px)!important}.postShorten-card-readmore:hover{color:#3730a3!important;text-decoration:none!important}.pagination-bar{width:100%!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:16px 24px!important;box-shadow:0 4px 20px -2px rgba(148,163,184,5%)!important;box-sizing:border-box!important;display:flex!important;justify-content:center!important}.pagination{margin:0!important;padding:0!important;display:flex!important;align-items:center!important;gap:15px!important;list-style:none!important}.pagination li{display:inline-block!important;margin:0!important}.pagination-number{font-size:13px!important;color:#64748b!important;font-weight:600!important}.sidebar-right{width:280px!important;flex-shrink:0!important;position:sticky!important;top:90px!important}.sidebar-right-widget{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:24px!important;margin-bottom:24px!important;width:100%!important;box-sizing:border-box!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%)!important;transition:transform .3s ease,box-shadow .3s ease!important}.sidebar-right-widget:hover{transform:translateY(-3px)!important;box-shadow:0 12px 25px -5px rgba(148,163,184,.1)!important}.widget-title{font-size:13px!important;font-weight:800!important;color:#1e293b!important;text-transform:uppercase;letter-spacing:1px!important;margin-top:0;margin-bottom:20px!important;border-bottom:none!important;padding-bottom:0!important;border-left:3px solid #4f46e5!important;padding-left:10px!important;line-height:1.2!important}.widget-list{list-style:none;padding:0;margin:0}.widget-list-item{margin-bottom:12px!important;font-size:13px}.widget-list-item:last-child{margin-bottom:0}.widget-link{display:flex;justify-content:space-between;align-items:center;color:#475569!important;text-decoration:none;transition:all .25s ease!important;font-weight:550!important}.widget-link:hover{color:#4f46e5!important;transform:translateX(3px)!important;text-decoration:none}.widget-link.active{color:#4f46e5!important;font-weight:700!important;padding-left:6px!important;border-left:2px solid #4f46e5!important}.widget-count{background:#f1f5f9!important;color:#64748b!important;font-size:10px!important;font-weight:700!important;padding:2px 8px!important;border-radius:20px!important;transition:all .25s ease!important}.widget-link:hover .widget-count,.widget-link.active .widget-count{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;color:#fff!important}.widget-tag-cloud{display:flex;flex-wrap:wrap;gap:8px!important}.widget-tag-item{font-size:11px!important;font-weight:600!important;color:#475569!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;padding:5px 12px!important;border-radius:20px!important;transition:all .3s cubic-bezier(.165,.84,.44,1)!important;text-decoration:none;display:inline-block}.widget-tag-item:hover,.widget-tag-item.active{color:#fff!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;border-color:transparent!important;text-decoration:none}.widget-tag-item:hover{transform:scale(1.05)!important;box-shadow:0 4px 15px rgba(79,70,229,.2)!important}.widget-tag-item.active{box-shadow:0 4px 12px rgba(79,70,229,.15)!important}@media only screen and (max-width:991px){.blog-layout-container{flex-direction:column!important;gap:32px!important}.sidebar-right{width:100%!important;position:static!important;margin-top:20px!important}}@media only screen and (max-width:767px){.header-container{flex-direction:column!important;height:auto!important;padding:12px!important}.header-nav{margin:10px 0 0!important;width:100%!important;justify-content:center!important}.header-nav-list{gap:20px!important}.header-nav-link{line-height:32px!important}.header-right-picture{position:static!important;margin-top:10px!important}body{padding-top:120px!important}#header{height:auto!important}.main-content-wrap{padding-left:16px!important;padding-right:16px!important}.postShorten-card{flex-direction:column!important}.postShorten-card-image-wrap{width:100%!important;height:150px!important;border-right:none!important;border-bottom:1px solid rgba(226,232,240,.5)!important}}</style><header id=header><i id=btn-open-sidebar style=display:none!important></i><div class=header-container><div class=header-title><a class=header-title-link href=https://kevinwang930.github.io/>Kevin wang's blog</a></div><nav class=header-nav><ul class=header-nav-list><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/>Home</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/categories>Categories</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/tags>Tags</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/archives>Archives</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/about/>About</a></li></ul></nav><a class=header-right-picture href=https://kevinwang930.github.io/about/ aria-label=About><img class=header-picture src=https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png alt=Author></a></div></header><nav id=sidebar style=display:none!important></nav><div id=main data-behavior class=hasCoverMetaIn><article class=post id=top><div class="post-header main-content-wrap text-left"><h1 class=post-title>Apache Netty Internals</h1><div class="postShorten-meta post-meta"><time datetime=2024-08-02T13:54:59+08:00>August 2, 2024
 </time><span>in</span>
 <a class=category-link href=https://kevinwang930.github.io/categories/java>java</a>,
 <a class=category-link href=https://kevinwang930.github.io/categories/network>network</a>,
-<a class=category-link href=https://kevinwang930.github.io/categories/netty>netty</a></div></div><div class="post-content markdown"><div class=main-content-wrap><p>本文记录Netty架构与实现</p><p>Netty is an asynchronous event-driven network application framework for rapid development of maintainable high performance protocol servers & clients.</p><p><img src=https://kevinwang930.github.io/post/java/netty/images/structure.png alt=structure></p><h1 id=event-model>Event Model</h1><p><img src=https://kevinwang930.github.io/post/java/netty/images/event.png alt=event></p><h2 id=transport>Transport</h2><p>The data that flows through a network always has the same type: bytes. How these bytes are moved around depends mostly on what we refer to as the network transport, a concept that helps us to abstract away the underlying mechanics of data transfer.</p><h2 id=eventloop-and-threading-model>EventLoop and Threading model</h2><p><code>EventLoop</code> is used to handle all the I/O operations for the channels registered, multiple <code>Channel</code>s can be assigned to one <code>EventLoop</code>. Each <code>EventLoop</code> is powered by exactly one <code>Thread</code> that never changes.</p><ul><li><code>ScheduledExecutorService</code> an <code>ExecutorService</code> that can schedule commands to run after a given delay.</li><li><code>EventExecutorGroup</code> provides the <code>EventExecutor</code> to use via its method <code>next()</code>. It also provides method of life-cycle management and shutting them down in global fashion.</li><li><code>EventExecutor</code> is a special <code>EventExecutorGroup</code> whose <code>next()</code> is itself.</li><li><code>EventLoopGroup</code> special <code>EventExecutorGroup</code> which allows registering <code>Channel</code>s that get processed for later selection during the event loop</li><li><code>EventLoop</code> will handle all the I/O operations for a <code>Channel</code> once registered.</li><li><code>IoHandler</code> handles I/O dispatching for an <code>ThreadAwareExecutor</code></li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
-
+<a class=category-link href=https://kevinwang930.github.io/categories/netty>netty</a></div></div><div class="post-content markdown"><div class=main-content-wrap><p>Netty is an asynchronous, event-driven network application framework for building high-performance protocol servers and clients. This post introduces Netty&rsquo;s event model and walks through the core internal implementation of its transport layer (<code>EventLoop</code>, <code>Channel</code>, <code>ChannelPipeline</code>, and <code>ServerBootstrap</code>) in Netty 4.2.</p><h1 id=1-overview>1. Overview</h1><h2 id=event-model>Event Model</h2><p>Netty is built on non-blocking I/O and the <strong>Reactor pattern</strong>: instead of dedicating one blocking thread per connection, a small pool of threads multiplexes I/O events across thousands of connections.</p><p><img src=https://kevinwang930.github.io/post/java/netty/images/event.png alt="EventLoopGroup, EventLoop, and Channel relationship"></p><p>Four concepts define the model:</p><ul><li><strong><code>EventLoopGroup</code></strong>: Manages a pool of <code>EventLoop</code>s and assigns each new <code>Channel</code> to one of them (round-robin).</li><li><strong><code>EventLoop</code></strong>: Powered by a single dedicated <code>Thread</code>. It runs an infinite loop that polls OS I/O readiness, dispatches events to its registered <code>Channel</code>s, and executes queued/scheduled tasks.</li><li><strong><code>Channel</code></strong>: Represents an open socket/connection. Once registered, a <code>Channel</code> stays bound to the <strong>same <code>EventLoop</code> thread for its entire lifetime</strong>—eliminating lock contention inside handlers and guaranteeing event ordering.</li><li><strong><code>ChannelPipeline</code> & <code>ChannelHandler</code></strong>: Each <code>Channel</code> owns a pipeline of handlers that processes inbound events (data read, connection active) and outbound operations (write, flush, close).</li></ul><p>In a typical server, Netty splits responsibilities across two groups (the <strong>Boss/Worker</strong> Reactor pattern):</p><ul><li><strong>Boss <code>EventLoopGroup</code></strong>: listens on the <code>ServerChannel</code> for incoming connections (<code>OP_ACCEPT</code>) and hands each accepted socket to the worker group.</li><li><strong>Worker <code>EventLoopGroup</code></strong>: handles all read/write I/O and pipeline execution for accepted client <code>Channel</code>s.</li></ul><p>Because one <code>EventLoop</code> thread serves many connections, handlers must never block on the <code>EventLoop</code> thread.</p><hr><h1 id=2-transport-implementation>2. Transport Implementation</h1><p>Network data always moves as bytes; the <strong>Transport</strong> layer hides the underlying OS I/O mechanism (<code>NIO</code>, <code>epoll</code>, <code>kqueue</code>, <code>io_uring</code>, or in-VM <code>Local</code>) behind one API.</p><p>In <strong>Netty 4.2</strong>, all transports share <code>MultiThreadIoEventLoopGroup</code> and <code>SingleThreadIoEventLoop</code>, delegating OS-specific polling to a pluggable <strong><code>IoHandler</code></strong> (e.g., <code>NioIoHandler</code>, <code>EpollIoHandler</code>, <code>KQueueIoHandler</code>, <code>IoUringIoHandler</code>).</p><h2 id=21-eventloop>2.1 EventLoop</h2><p>Netty&rsquo;s event loop builds on Java&rsquo;s <code>ScheduledExecutorService</code> and adds thread-affinity checks (<code>inEventLoop()</code>), channel/handle registration, and <code>IoHandler</code> polling:</p><ul><li><code>EventExecutorGroup</code> / <code>EventExecutor</code>: manages executor lifecycle, picks children via <code>next()</code>, and checks <code>inEventLoop(Thread)</code>.</li><li><code>EventLoopGroup</code> / <code>EventLoop</code>: registers <code>Channel</code>s (and <code>IoHandle</code>s via <code>IoEventLoop</code>) so their I/O is driven by the loop.</li><li><code>IoHandler</code>: encapsulates the OS polling mechanism (<code>Selector</code>, <code>epoll</code>, <code>kqueue</code>, <code>io_uring</code>) used inside <code>SingleThreadIoEventLoop</code>.</li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
 top to bottom direction
 
-
-interface AutoCloseable 
 interface Executor {
   void execute(Runnable command)
 }
 interface ThreadAwareExecutor extends Executor {
   boolean isExecutorThread(Thread thread)
 }
-interface ExecutorService extends Executor,AutoCloseable {
-  Future&lt;T&gt; submit(Callable&lt;T&gt; task)
-  void shutdown()
+interface ScheduledExecutorService extends Executor {
+  ScheduledFuture&lt;?&gt; schedule(Runnable command, long delay, TimeUnit unit)
 }
-
-interface ScheduledExecutorService extends ExecutorService  {
-  ScheduledFuture&lt;?&gt; schedule(Runnable command,long delay, TimeUnit unit)
+interface EventExecutorGroup extends ScheduledExecutorService {
+  EventExecutor next()
+  Future&lt;?&gt; shutdownGracefully()
 }
-interface EventExecutorGroup  extends ScheduledExecutorService {
-    EventExecutor next()
-    Future&lt;?&gt; shutdownGracefully()
-}
-class AbstractEventExecutorGroup implements EventExecutorGroup
-
-interface EventExecutor extends EventExecutorGroup,ThreadAwareExecutor {
-  EventExecutorGroup parent()
+interface EventExecutor extends EventExecutorGroup, ThreadAwareExecutor {
   boolean inEventLoop(Thread thread)
-
-  
 }
 interface EventLoopGroup extends EventExecutorGroup {
-    EventLoop next()
-    ChannelFuture register(Channel channel)
+  EventLoop next()
+  ChannelFuture register(Channel channel)
 }
-
-interface OrderedEventExecutor extends EventExecutor
-interface EventLoop extends OrderedEventExecutor,EventLoopGroup {
-  EventLoopGroup parent()
-}
-
-
-class MultithreadEventExecutorGroup extends AbstractEventExecutorGroup {
-    EventExecutor[] children
-    Set&lt;EventExecutor&gt; readonlyChildren
-    AtomicInteger terminatedChildren
-    Promise&lt;?&gt; terminationFuture
-    EventExecutorChooser chooser
-    EventExecutor next()
-    {abstract} EventExecutor newChild(Executor executor, args)
-}
-class MultithreadEventLoopGroup extends MultithreadEventExecutorGroup implements EventLoopGroup
-class NioEventLoopGroup extends MultithreadEventLoopGroup {
-    EventLoop newChild(Executor executor, Object... args)
-}
-
-abstract class SingleThreadEventExecutor extends AbstractScheduledEventExecutor implements EventExecutor {
-  Queue&lt;Runnable&gt; taskQueue
-  Thread thread
-  ThreadProperties threadProperties
-  Executor executor
-  CountDownLatch threadLock
-  Set&lt;Runnable&gt; shutdownHooks
-  RejectedExecutionHandler rejectedExecutionHandler
-  Promise&lt;?&gt; terminationFuture
-  void execute(Runnable task)
-  -void startThread()
-  void run()
-}
-
-class ThreadPerTaskExecutor implements Executor {
-  ThreadFactory threadFactory
-}
-
-class NioEventLoop extends SingleThreadEventLoop {
-  Selector selector
-  Selector unwrappedSelector
-  SelectedSelectionKeySet selectedKeys
-  SelectorProvider provider
-  SelectStrategy selectStrategy
-}
-abstract class SingleThreadEventLoop extends SingleThreadEventExecutor implements EventLoop {
-  Queue&lt;Runnable&gt; tailTasks
-}
+interface EventLoop extends EventLoopGroup, EventExecutor
 interface IoEventLoopGroup extends EventLoopGroup {
   IoEventLoop next()
   Future&lt;IoRegistration&gt; register(IoHandle handle)
 }
 interface IoEventLoop extends EventLoop, IoEventLoopGroup
+
+class MultithreadEventExecutorGroup implements EventExecutorGroup {
+  EventExecutor[] children
+  EventExecutorChooser chooser
+  EventExecutor next()
+  {abstract} EventExecutor newChild(Executor executor, Object... args)
+}
+class MultithreadEventLoopGroup extends MultithreadEventExecutorGroup implements EventLoopGroup
+class MultiThreadIoEventLoopGroup extends MultithreadEventLoopGroup implements IoEventLoopGroup {
+  IoEventLoop newChild(Executor executor, IoHandlerFactory ioHandlerFactory, Object... args)
+}
+
+abstract class SingleThreadEventExecutor implements EventExecutor {
+  Queue&lt;Runnable&gt; taskQueue
+  Thread thread
+  Executor executor
+  void execute(Runnable task)
+  -void startThread()
+  {abstract} void run()
+}
+class ThreadPerTaskExecutor implements Executor {
+  ThreadFactory threadFactory
+}
+abstract class SingleThreadEventLoop extends SingleThreadEventExecutor implements EventLoop {
+  Queue&lt;Runnable&gt; tailTasks
+}
 class SingleThreadIoEventLoop extends SingleThreadEventLoop implements IoEventLoop {
   IoHandler ioHandler
+  IoHandlerContext context
+  void run()
+  int runIo()
+  Future&lt;IoRegistration&gt; register(IoHandle handle)
 }
 
 interface IoHandler {
   IoRegistration register(IoHandle handle)
   int run(IoHandlerContext context)
+  void wakeup()
 }
-
 class NioIoHandler implements IoHandler {
   Selector selector
-  SelectorProvider provider
+  SelectedSelectionKeySet selectedKeys
+}
+class EpollIoHandler implements IoHandler {
+  FileDescriptor epollFd
+  FileDescriptor eventFd
+}
+class KQueueIoHandler implements IoHandler {
+  FileDescriptor kqueueFd
+}
+class IoUringIoHandler implements IoHandler {
+  RingBuffer ringBuffer
+}
+class LocalIoHandler implements IoHandler {
+  Set&lt;LocalIoHandle&gt; registeredChannels
 }
 
+MultiThreadIoEventLoopGroup o-- SingleThreadIoEventLoop : children[]
 SingleThreadIoEventLoop *-- IoHandler
-
 SingleThreadEventExecutor *-left- ThreadPerTaskExecutor
-
 @enduml
-</code></pre><h3 id=channel>Channel</h3><p><code>Channel</code> A nexus to a network socket or a component which is capable of I/O operations such as read,write,connect and bind.
-A channel provides a user:</p><ul><li>the current state of the channel (open or connected)</li><li>the <code>configuration properties</code> of the channel(receive buffer size)</li><li>the <code>ChannelPipeline</code> which handles all I/O events and requests associated with the channel</li></ul><p><code>ChannelFuture</code> The result of an asynchronous <code>Channel</code> I/O operation.</p><p><code>ServerChannel</code> A <code>Channel</code> that accepts an incoming connection attempt and creates its child <code>Channel</code>s by accepting them.
-All I/O operations in Netty are asynchronous. A <code>ChannelFuture</code> instance will be returned which gives you the information of about the result or status of I/O operation.</p><p><code>ChannelPromise</code> special <code>ChannelFuture</code> which is writable.
-<code>ChannelFutureListener</code> callback function which can be added to the <code>ChannelFuture</code>.</p><p><code>ChannelOutboundInvoker</code> are methods be called from Application layer to the Transport Layer</p><p><code>ChannelInboundInvoker</code> are methods be called from Transport layer to the Application Layer</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>interface ChannelOutboundInvoker {
-  bind()
-  connect()
-  close()
-  register()
-  deregister()
-  read()
-  write()
-}
+</code></pre><h3 id=eventloop-creation-init-start-and-dispatch>EventLoop Creation, Init, Start, and Dispatch</h3><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+participant &#34;MultiThreadIoEventLoopGroup&#34; as Group
+participant &#34;SingleThreadIoEventLoop&#34; as Loop
+participant &#34;ThreadPerTaskExecutor&#34; as Exec
+participant &#34;NioIoHandler&#34; as IO
+participant &#34;Selector&#34; as Sel
+participant &#34;AbstractNioUnsafe&#34; as Unsafe
 
+== Creation &amp; Init ==
+Group -&gt; Group ++ #D5D8DC : new MultiThreadIoEventLoopGroup()
+Group -&gt; Exec ++ #F9E79F : new ThreadPerTaskExecutor()
+deactivate Exec
+Group -&gt; Group ++ #D6EAF8 : newChild()
+Group -&gt; Loop ++ #85C1E9 : new SingleThreadIoEventLoop()
+Loop -&gt; IO ++ #D5F5E3 : newHandler()
+IO -&gt; Sel ++ #ABEBC6 : openSelector()
+deactivate Sel
+deactivate IO
+deactivate Loop
+deactivate Group
+Group -&gt; Group ++ #D2B4DE : newChooser(children)
+deactivate Group
+deactivate Group
+
+== Lazy Start ==
+Loop -&gt; Loop ++ #FAD7A0 : execute(task)
+Loop -&gt; Loop ++ #F5CBA7 : startThread()
+Loop -&gt; Exec ++ #F9E79F : doStartThread()
+deactivate Exec
+deactivate Loop
+deactivate Loop
+
+== Poll &amp; Dispatch (EventLoop Thread) ==
+Exec -&gt; Loop ++ #85C1E9 : run()
+Loop -&gt; IO ++ #D5F5E3 : initialize()
+deactivate IO
+Loop -&gt; Loop ++ #5DADE2 : runIo()
+Loop -&gt; IO ++ #58D68D : run(context)
+IO -&gt; Sel ++ #76D7C4 : select() / selectNow()
+deactivate Sel
+IO -&gt; IO ++ #ABEBC6 : processSelectedKeys()
+IO -&gt; Unsafe ++ #F5B7B1 : handle(reg, event)
+Unsafe -&gt; Unsafe ++ #E74C3C : read() / forceFlush()
+deactivate Unsafe
+deactivate Unsafe
+deactivate IO
+deactivate IO
+deactivate Loop
+Loop -&gt; Loop ++ #D7BDE2 : runAllTasks()
+deactivate Loop
+deactivate Loop
+@enduml
+</code></pre><p>Constructing <code>MultiThreadIoEventLoopGroup</code> creates the <code>SingleThreadIoEventLoop</code> children without starting threads. The first external <code>execute(task)</code> call starts the single thread lazily and enters <code>SingleThreadIoEventLoop.run()</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// SingleThreadIoEventLoop.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>protected</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>run</span>() {
+</span></span><span style=display:flex><span>    ioHandler.<span style=color:#a6e22e>initialize</span>();
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>do</span> {
+</span></span><span style=display:flex><span>        <span style=color:#75715e>// 1. Poll OS for ready I/O and dispatch ready handles</span>
+</span></span><span style=display:flex><span>        runIo(); <span style=color:#75715e>// delegates to ioHandler.run(context)</span>
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>        <span style=color:#75715e>// 2. Drain due scheduled tasks, MPSC taskQueue, and tailTasks within time budget</span>
+</span></span><span style=display:flex><span>        runAllTasks(taskQuantumNs);
+</span></span><span style=display:flex><span>    } <span style=color:#66d9ef>while</span> (<span style=color:#f92672>!</span>confirmShutdown() <span style=color:#f92672>&amp;&amp;</span> <span style=color:#f92672>!</span>canSuspend());
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p>Inside <code>NioIoHandler.run()</code>, Netty decides whether to block in <code>Selector.select(...)</code> or poll non-blockingly via <code>selectNow()</code>, then dispatches every ready <code>SelectionKey</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// NioIoHandler.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> <span style=color:#66d9ef>int</span> <span style=color:#a6e22e>run</span>(IoHandlerContext context) {
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 1. Poll: if tasks are already waiting (!canBlock()), call selectNow();</span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>//    otherwise block in select(context) until I/O is ready, next scheduled task is due,</span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>//    or another thread calls execute() -&gt; ioHandler.wakeup().</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>switch</span> (selectStrategy.<span style=color:#a6e22e>calculateStrategy</span>(selectNowSupplier, <span style=color:#f92672>!</span>context.<span style=color:#a6e22e>canBlock</span>())) {
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>case</span> SelectStrategy.<span style=color:#a6e22e>CONTINUE</span>:
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>return</span> 0;
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>case</span> SelectStrategy.<span style=color:#a6e22e>BUSY_WAIT</span>:
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>case</span> SelectStrategy.<span style=color:#a6e22e>SELECT</span>:
+</span></span><span style=display:flex><span>            select(context);
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>default</span>:
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 2. Dispatch all ready SelectionKeys</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> processSelectedKeys();
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>private</span> <span style=color:#66d9ef>int</span> <span style=color:#a6e22e>processSelectedKeysOptimized</span>() {
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>int</span> handled <span style=color:#f92672>=</span> 0;
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Iterates Netty&#39;s array-backed SelectedSelectionKeySet directly (no HashSet Iterator allocation)</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>for</span> (<span style=color:#66d9ef>int</span> i <span style=color:#f92672>=</span> 0; i <span style=color:#f92672>&lt;</span> selectedKeys.<span style=color:#a6e22e>size</span>; <span style=color:#f92672>++</span>i) {
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>final</span> SelectionKey k <span style=color:#f92672>=</span> selectedKeys.<span style=color:#a6e22e>keys</span><span style=color:#f92672>[</span>i<span style=color:#f92672>]</span>;
+</span></span><span style=display:flex><span>        selectedKeys.<span style=color:#a6e22e>keys</span><span style=color:#f92672>[</span>i<span style=color:#f92672>]</span> <span style=color:#f92672>=</span> <span style=color:#66d9ef>null</span>; <span style=color:#75715e>// allow GC after channel close</span>
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>        processSelectedKey(k);
+</span></span><span style=display:flex><span>        <span style=color:#f92672>++</span>handled;
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> handled;
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>private</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>processSelectedKey</span>(SelectionKey k) {
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Attachment was set to DefaultNioRegistration during channel registration</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>final</span> DefaultNioRegistration registration <span style=color:#f92672>=</span> (DefaultNioRegistration) k.<span style=color:#a6e22e>attachment</span>();
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (<span style=color:#f92672>!</span>registration.<span style=color:#a6e22e>isValid</span>()) {
+</span></span><span style=display:flex><span>        registration.<span style=color:#a6e22e>handle</span>.<span style=color:#a6e22e>close</span>();
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>return</span>;
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Calls handle.handle(this, NioIoOps.eventOf(readyOps)) -&gt; AbstractNioUnsafe.handle(...)</span>
+</span></span><span style=display:flex><span>    registration.<span style=color:#a6e22e>handle</span>(k.<span style=color:#a6e22e>readyOps</span>());
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p>Finally, <code>AbstractNioUnsafe.handle()</code> (which implements <code>NioIoHandle</code>) dispatches the ready ops into the <code>Channel</code> and its <code>ChannelPipeline</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// AbstractNioChannel.java (AbstractNioUnsafe)</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>handle</span>(IoRegistration registration, IoEvent event) {
+</span></span><span style=display:flex><span>    NioIoOps nioReadyOps <span style=color:#f92672>=</span> ((NioIoEvent) event).<span style=color:#a6e22e>ops</span>();
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 1. Finish pending outbound connect before any read/write</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (nioReadyOps.<span style=color:#a6e22e>contains</span>(NioIoOps.<span style=color:#a6e22e>CONNECT</span>)) {
+</span></span><span style=display:flex><span>        removeAndSubmit(NioIoOps.<span style=color:#a6e22e>CONNECT</span>);
+</span></span><span style=display:flex><span>        unsafe().<span style=color:#a6e22e>finishConnect</span>();
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 2. Flush queued outbound buffers first to free memory</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (nioReadyOps.<span style=color:#a6e22e>contains</span>(NioIoOps.<span style=color:#a6e22e>WRITE</span>)) {
+</span></span><span style=display:flex><span>        forceFlush();
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 3. Accept child connections (OP_ACCEPT) or read bytes (OP_READ) -&gt; pipeline.fireChannelRead(...)</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (nioReadyOps.<span style=color:#a6e22e>contains</span>(NioIoOps.<span style=color:#a6e22e>READ_AND_ACCEPT</span>) <span style=color:#f92672>||</span> nioReadyOps.<span style=color:#a6e22e>equals</span>(NioIoOps.<span style=color:#a6e22e>NONE</span>)) {
+</span></span><span style=display:flex><span>        read();
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><hr><h2 id=22-channel>2.2 Channel</h2><p>A <code>Channel</code> abstracts a socket and its asynchronous I/O operations (<code>bind</code>, <code>connect</code>, <code>read</code>, <code>write</code>, <code>flush</code>, <code>close</code>). Every operation returns a <strong><code>ChannelFuture</code></strong> (backed internally by a writable <strong><code>ChannelPromise</code></strong>), allowing callers to attach non-blocking <code>ChannelFutureListener</code> callbacks.</p><p>Two internal pieces connect a <code>Channel</code> to the rest of Netty:</p><ul><li><strong><code>ChannelInboundInvoker</code> / <code>ChannelOutboundInvoker</code></strong>: inbound methods notify the application from the transport (<code>fireChannelRead</code>); outbound methods send requests from the application to the transport (<code>write</code>, <code>flush</code>, <code>bind</code>).</li><li><strong><code>Channel.Unsafe</code></strong>: an internal helper owned by each <code>Channel</code> that performs the actual low-level socket and buffer operations. In Netty 4.2, <strong><code>AbstractNioUnsafe</code> implements <code>NioIoHandle</code></strong>, serving as the direct callback target for <code>NioIoHandler</code>.</li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
+
+interface ChannelOutboundInvoker {
+  ChannelFuture bind(SocketAddress)
+  ChannelFuture connect(SocketAddress)
+  Channel read()
+  ChannelFuture write(Object)
+  Channel flush()
+  ChannelFuture close()
+}
 interface Channel extends AttributeMap, ChannelOutboundInvoker {
   EventLoop eventLoop()
   Channel parent()
   boolean isRegistered()
   boolean isActive()
   ChannelPipeline pipeline()
+  Unsafe unsafe()
 }
-interface DuplexChannel extends Channel
-interface SocketChannel extends DuplexChannel
-interface DatagramChannel extends Channel
-abstract class AbstractChannel implements Channel
-abstract class AbstractNioChannel extends AbstractChannel
-abstract class AbstractNioByteChannel extends AbstractNioChannel
-class NioSocketChannel extends AbstractNioByteChannel implements SocketChannel
-</code></pre><h3 id=channel-handler>Channel Handler</h3><ul><li><code>ChannelHandler</code> handles an I/O event or intercepts an I/O operation, and forwards it to its next handlers in its <code>ChannelPipeline</code></li><li><code>ChannelPipeline</code> a list of <code>ChannelHandler</code>s which handles or intercepts inbound events and outbound operations of a <code>Channel</code></li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+interface ServerChannel extends Channel
+interface SocketChannel extends Channel
 
+abstract class AbstractChannel implements Channel {
+  - Unsafe unsafe
+  - DefaultChannelPipeline pipeline
+  - volatile EventLoop eventLoop
+}
+abstract class AbstractNioChannel extends AbstractChannel {
+  - SelectableChannel ch
+  # NioIoOps readOps
+  ~ volatile IoRegistration registration
+  void doRegister(ChannelPromise)
+  void doBeginRead()
+}
+abstract class AbstractNioByteChannel extends AbstractNioChannel {
+  int doReadBytes(ByteBuf)
+  int doWriteBytes(ByteBuf)
+}
+abstract class AbstractNioMessageChannel extends AbstractNioChannel {
+  int doReadMessages(List&lt;Object&gt;)
+}
+class NioSocketChannel extends AbstractNioByteChannel implements SocketChannel
+class NioServerSocketChannel extends AbstractNioMessageChannel implements ServerChannel
+
+interface NioIoHandle {
+  SelectableChannel selectableChannel()
+  void handle(IoRegistration, IoEvent)
+}
+abstract class &#34;AbstractChannel.AbstractUnsafe&#34; as AbstractUnsafe {
+  - ChannelOutboundBuffer outboundBuffer
+}
+abstract class &#34;AbstractNioChannel.AbstractNioUnsafe&#34; as AbstractNioUnsafe extends AbstractUnsafe implements NioIoHandle
+
+AbstractChannel *-- AbstractUnsafe : unsafe
+AbstractNioChannel *-- AbstractNioUnsafe
+@enduml
+</code></pre><h3 id=how-a-channel-registers-to-one-eventloop>How a Channel Registers to One EventLoop</h3><p><strong>1. Pick one <code>EventLoop</code> from the group and delegate to <code>channel.unsafe().register(...)</code>:</strong></p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// MultithreadEventLoopGroup.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> ChannelFuture <span style=color:#a6e22e>register</span>(Channel channel) {
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Picks one SingleThreadIoEventLoop from children[] (round-robin via chooser)</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> next().<span style=color:#a6e22e>register</span>(channel);
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// SingleThreadEventLoop.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> ChannelFuture <span style=color:#a6e22e>register</span>(Channel channel) {
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> register(<span style=color:#66d9ef>new</span> DefaultChannelPromise(channel, <span style=color:#66d9ef>this</span>));
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> ChannelFuture <span style=color:#a6e22e>register</span>(<span style=color:#66d9ef>final</span> ChannelPromise promise) {
+</span></span><span style=display:flex><span>    promise.<span style=color:#a6e22e>channel</span>().<span style=color:#a6e22e>unsafe</span>().<span style=color:#a6e22e>register</span>(<span style=color:#66d9ef>this</span>, promise);
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> promise;
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p><strong>2. Bind <code>channel.eventLoop</code> and switch execution onto that <code>EventLoop</code>&rsquo;s thread:</strong></p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// AbstractChannel.java (AbstractUnsafe)</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> <span style=color:#66d9ef>final</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>register</span>(EventLoop eventLoop, <span style=color:#66d9ef>final</span> ChannelPromise promise) {
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Permanently bind this channel to the chosen EventLoop</span>
+</span></span><span style=display:flex><span>    AbstractChannel.<span style=color:#a6e22e>this</span>.<span style=color:#a6e22e>eventLoop</span> <span style=color:#f92672>=</span> eventLoop;
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (eventLoop.<span style=color:#a6e22e>inEventLoop</span>()) {
+</span></span><span style=display:flex><span>        register0(promise);
+</span></span><span style=display:flex><span>    } <span style=color:#66d9ef>else</span> {
+</span></span><span style=display:flex><span>        <span style=color:#75715e>// Enqueue onto the EventLoop&#39;s MPSC taskQueue; lazily starts the EventLoop thread if needed</span>
+</span></span><span style=display:flex><span>        eventLoop.<span style=color:#a6e22e>execute</span>(() <span style=color:#f92672>-&gt;</span> register0(promise));
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>private</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>register0</span>(ChannelPromise promise) {
+</span></span><span style=display:flex><span>    ChannelPromise registerPromise <span style=color:#f92672>=</span> newPromise();
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>boolean</span> firstRegistration <span style=color:#f92672>=</span> neverRegistered;
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    registerPromise.<span style=color:#a6e22e>addListener</span>(future <span style=color:#f92672>-&gt;</span> {
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>if</span> (future.<span style=color:#a6e22e>isSuccess</span>()) {
+</span></span><span style=display:flex><span>            neverRegistered <span style=color:#f92672>=</span> <span style=color:#66d9ef>false</span>;
+</span></span><span style=display:flex><span>            registered <span style=color:#f92672>=</span> <span style=color:#66d9ef>true</span>;
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>            <span style=color:#75715e>// 1. Run deferred handlerAdded() callbacks (e.g., ChannelInitializer.initChannel())</span>
+</span></span><span style=display:flex><span>            pipeline.<span style=color:#a6e22e>invokeHandlerAddedIfNeeded</span>();
+</span></span><span style=display:flex><span>            <span style=color:#75715e>// 2. Notify the caller&#39;s register future</span>
+</span></span><span style=display:flex><span>            safeSetSuccess(promise);
+</span></span><span style=display:flex><span>            <span style=color:#75715e>// 3. Fire channelRegistered inbound through the pipeline</span>
+</span></span><span style=display:flex><span>            pipeline.<span style=color:#a6e22e>fireChannelRegistered</span>();
+</span></span><span style=display:flex><span>            <span style=color:#75715e>// 4. If already active (e.g., accepted child socket), fire channelActive (arms OP_READ)</span>
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>if</span> (isActive() <span style=color:#f92672>&amp;&amp;</span> firstRegistration) {
+</span></span><span style=display:flex><span>                pipeline.<span style=color:#a6e22e>fireChannelActive</span>();
+</span></span><span style=display:flex><span>            }
+</span></span><span style=display:flex><span>        }
+</span></span><span style=display:flex><span>    });
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Register the underlying socket with the EventLoop&#39;s IoHandler</span>
+</span></span><span style=display:flex><span>    doRegister(registerPromise);
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p><strong>3. Register the JDK socket with the <code>Selector</code> (<code>interestOps = 0</code> initially):</strong></p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// AbstractNioChannel.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>protected</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>doRegister</span>(ChannelPromise promise) {
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// AbstractNioUnsafe implements NioIoHandle</span>
+</span></span><span style=display:flex><span>    ((IoEventLoop) eventLoop()).<span style=color:#a6e22e>register</span>((AbstractNioUnsafe) unsafe()).<span style=color:#a6e22e>addListener</span>(f <span style=color:#f92672>-&gt;</span> {
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>if</span> (f.<span style=color:#a6e22e>isSuccess</span>()) {
+</span></span><span style=display:flex><span>            <span style=color:#75715e>// Save IoRegistration so we can submit interestOps (OP_READ / OP_ACCEPT / OP_WRITE) later</span>
+</span></span><span style=display:flex><span>            registration <span style=color:#f92672>=</span> (IoRegistration) f.<span style=color:#a6e22e>getNow</span>();
+</span></span><span style=display:flex><span>            promise.<span style=color:#a6e22e>setSuccess</span>();
+</span></span><span style=display:flex><span>        } <span style=color:#66d9ef>else</span> {
+</span></span><span style=display:flex><span>            promise.<span style=color:#a6e22e>setFailure</span>(f.<span style=color:#a6e22e>cause</span>());
+</span></span><span style=display:flex><span>        }
+</span></span><span style=display:flex><span>    });
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// SingleThreadIoEventLoop.java -&gt; NioIoHandler.java</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>private</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>registerForIo0</span>(<span style=color:#66d9ef>final</span> IoHandle handle, Promise<span style=color:#f92672>&lt;</span>IoRegistration<span style=color:#f92672>&gt;</span> promise) {
+</span></span><span style=display:flex><span>    IoRegistration registration <span style=color:#f92672>=</span> ioHandler.<span style=color:#a6e22e>register</span>(handle);
+</span></span><span style=display:flex><span>    numRegistrations.<span style=color:#a6e22e>incrementAndGet</span>();
+</span></span><span style=display:flex><span>    promise.<span style=color:#a6e22e>setSuccess</span>(<span style=color:#66d9ef>new</span> IoRegistrationWrapper(registration));
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// NioIoHandler.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> IoRegistration <span style=color:#a6e22e>register</span>(IoHandle handle) <span style=color:#66d9ef>throws</span> Exception {
+</span></span><span style=display:flex><span>    NioIoHandle nioHandle <span style=color:#f92672>=</span> (NioIoHandle) handle;
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Register with interestOps = 0 (NioIoOps.NONE) and attach DefaultNioRegistration to the SelectionKey</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> <span style=color:#66d9ef>new</span> DefaultNioRegistration(executor, nioHandle, NioIoOps.<span style=color:#a6e22e>NONE</span>, unwrappedSelector());
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// DefaultNioRegistration constructor:</span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// key = handle.selectableChannel().register(selector, initialOps.value /* 0 */, this);</span>
+</span></span></code></pre></div><p><strong>4. Arm <code>OP_ACCEPT</code> / <code>OP_READ</code> once the channel becomes active:</strong></p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// DefaultChannelPipeline.java (HeadContext)</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>channelActive</span>(ChannelHandlerContext ctx) {
+</span></span><span style=display:flex><span>    ctx.<span style=color:#a6e22e>fireChannelActive</span>();
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (channel.<span style=color:#a6e22e>config</span>().<span style=color:#a6e22e>isAutoRead</span>()) {
+</span></span><span style=display:flex><span>        <span style=color:#75715e>// Flows outbound -&gt; HeadContext.read() -&gt; unsafe.beginRead() -&gt; doBeginRead()</span>
+</span></span><span style=display:flex><span>        channel.<span style=color:#a6e22e>read</span>();
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// AbstractNioChannel.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>protected</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>doBeginRead</span>() <span style=color:#66d9ef>throws</span> Exception {
+</span></span><span style=display:flex><span>    readPending <span style=color:#f92672>=</span> <span style=color:#66d9ef>true</span>;
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Updates selectionKey.interestOps(...) to include OP_ACCEPT (server) or OP_READ (client)</span>
+</span></span><span style=display:flex><span>    addAndSubmit(readOps);
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><h3 id=read-write-and-flush-paths>Read, Write, and Flush Paths</h3><ul><li><strong>Inbound Read</strong>:<ul><li><strong>Server (<code>NioMessageUnsafe.read()</code>)</strong>: calls <code>javaChannel().accept()</code>, wraps each accepted JDK <code>SocketChannel</code> in a <code>new NioSocketChannel(this, ch)</code>, and fires <code>pipeline.fireChannelRead(child)</code>.</li><li><strong>Client/Child (<code>NioByteUnsafe.read()</code>)</strong>: allocates a <code>ByteBuf</code>, reads bytes via <code>doReadBytes()</code>, and fires <code>pipeline.fireChannelRead(byteBuf)</code> in a bounded loop (default max 16 reads per cycle so one busy socket cannot starve others), ending with <code>fireChannelReadComplete()</code>.</li></ul></li><li><strong>Outbound Write & Flush</strong>:<ul><li><strong><code>write(msg)</code></strong>: travels outbound to <code>HeadContext</code> -> <code>AbstractUnsafe.write()</code>, which appends the message to the channel&rsquo;s <strong><code>ChannelOutboundBuffer</code></strong> linked list without a syscall.</li><li><strong><code>flush()</code></strong>: marks buffered entries as flushed (<code>outboundBuffer.addFlush()</code>) and calls <code>NioSocketChannel.doWrite()</code>, performing a gathering write (<code>SocketChannel.write(ByteBuffer[])</code>).</li><li><strong>Backpressure</strong>: if the OS send buffer is full (<code>writtenBytes &lt;= 0</code>), Netty enables <code>OP_WRITE</code> on the <code>SelectionKey</code> and returns without blocking; when writable again, the <code>EventLoop</code> calls <code>forceFlush()</code> and clears <code>OP_WRITE</code> once drained. If pending bytes exceed <code>WRITE_BUFFER_WATER_MARK</code> (default 64 KB), <code>channel.isWritable()</code> turns <code>false</code>.</li></ul></li></ul><hr><h2 id=23-channelpipeline-and-channelhandler>2.3 ChannelPipeline and ChannelHandler</h2><p>Every <code>Channel</code> owns a <code>DefaultChannelPipeline</code>: a <strong>doubly-linked list</strong> of <code>AbstractChannelHandlerContext</code> nodes permanently bookended by two built-in nodes: <strong><code>HeadContext</code></strong> and <strong><code>TailContext</code></strong>.</p><ul><li><strong>Inbound events</strong> (<code>channelActive</code>, <code>channelRead</code>, <code>exceptionCaught</code>) travel <strong>Head -> Tail</strong> along <code>ctx.next</code>. <code>TailContext</code> catches unhandled messages (releasing <code>ByteBuf</code>s to prevent memory leaks) and unhandled exceptions.</li><li><strong>Outbound operations</strong> (<code>bind</code>, <code>connect</code>, <code>read</code>, <code>write</code>, <code>flush</code>, <code>close</code>) travel <strong>Tail -> Head</strong> along <code>ctx.prev</code>. <code>HeadContext</code> is the transport boundary—it delegates every outbound operation directly to <code>channel.unsafe()</code>.<ul><li>Note: <code>channel.writeAndFlush(msg)</code> starts at <code>TailContext</code> (runs all outbound handlers), while <code>ctx.writeAndFlush(msg)</code> starts at <code>ctx.prev</code> (skips outbound handlers placed after the current handler).</li></ul></li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
 top to bottom direction
 
-interface ChannelInboundInvoker &lt;&lt; interface &gt;&gt;
-interface ChannelOutboundInvoker &lt;&lt; interface &gt;&gt;
-interface ChannelPipeline  extends ChannelInboundInvoker, ChannelOutboundInvoker {
-  ChannelHandler first()
+interface ChannelPipeline extends ChannelInboundInvoker, ChannelOutboundInvoker {
   ChannelPipeline addFirst(String name, ChannelHandler handler)
-  ChannelHandler removeFirst()
+  ChannelPipeline addLast(String name, ChannelHandler handler)
 }
-
-interface ChannelHandlerContext extends AttributeMap, ChannelInboundInvoker, ChannelOutboundInvoker
-class DefaultChannelPipeline implements ChannelPipeline{
-  ~ head: HeadContext
-  ~ tail: TailContext
-  - channel: Channel
-  - childExecutors: Map&lt;EventExecutorGroup, EventExecutor&gt;
-  - estimatorHandle: Handle
-  - registered: boolean
-  - pendingHandlerCallbackHead: PendingHandlerCallback
-  - succeededFuture: ChannelFuture
-  - voidPromise: VoidChannelPromise
+interface ChannelHandlerContext extends ChannelInboundInvoker, ChannelOutboundInvoker {
+  Channel channel()
+  EventExecutor executor()
+  ChannelHandler handler()
+}
+class DefaultChannelPipeline implements ChannelPipeline {
+  ~ HeadContext head
+  ~ TailContext tail
+  - Channel channel
 }
 abstract class AbstractChannelHandlerContext implements ChannelHandlerContext {
-  AbstractChannelHandlerContext next
-  AbstractChannelHandlerContext prev
-  DefaultChannelPipeline pipeline
-  EventExecutor executor
+  ~ AbstractChannelHandlerContext next
+  ~ AbstractChannelHandlerContext prev
+  - DefaultChannelPipeline pipeline
+  - EventExecutor executor
 }
 class DefaultChannelHandlerContext extends AbstractChannelHandlerContext {
-  ChannelHandler handler
+  - ChannelHandler handler
 }
+class HeadContext extends AbstractChannelHandlerContext {
+  - Channel.Unsafe unsafe
+}
+class TailContext extends AbstractChannelHandlerContext
 
-
-
-DefaultChannelPipeline o-right- DefaultChannelHandlerContext
-@enduml
-</code></pre><pre tabindex=0><code class=language-plantuml data-lang=plantuml>title Channel Handler
 interface ChannelHandler
 interface ChannelInboundHandler extends ChannelHandler
 interface ChannelOutboundHandler extends ChannelHandler
-class ChannelInboundHandlerAdapter extends ChannelHandlerAdapter implements ChannelInboundHandler
-class ChannelOutboundHandlerAdapter extends ChannelHandlerAdapter implements ChannelOutboundHandler
-</code></pre><h1 id=bootstrap>BootStrap</h1><p><code>ServerBootstrap</code> make it easy to bootstrap a <code>ServerChannel</code></p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>abstract class AbstractBootstrap&lt;B extends AbstractBootstrap&lt;B, C&gt;, C extends Channel&gt; implements Cloneable {
+class ChannelInboundHandlerAdapter implements ChannelInboundHandler
+class ChannelOutboundHandlerAdapter implements ChannelOutboundHandler
+
+DefaultChannelPipeline *-- HeadContext : head
+DefaultChannelPipeline *-- TailContext : tail
+DefaultChannelPipeline o-right- DefaultChannelHandlerContext
+DefaultChannelHandlerContext --&gt; ChannelHandler
+@enduml
+</code></pre><hr><h1 id=3-serverbootstrap-putting-it-together>3. ServerBootstrap: Putting It Together</h1><p><code>ServerBootstrap</code> wires the Boss/Worker <code>EventLoopGroup</code>s, <code>ServerChannel</code>, and child <code>ChannelPipeline</code> together:</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
+
+abstract class AbstractBootstrap&lt;B extends AbstractBootstrap&lt;B, C&gt;, C extends Channel&gt; {
   EventLoopGroup group
   ChannelFactory&lt;? extends C&gt; channelFactory
   SocketAddress localAddress
-  Map&lt;ChannelOption&lt;?&gt;, Object&gt; options
-  Map&lt;AttributeKey&lt;?&gt;, Object&gt; attrs
   ChannelHandler handler
-  ClassLoader extensionsClassLoader
   ChannelFuture bind(int inetPort)
-  abstract void init(Channel channel)
+  ChannelFuture initAndRegister()
+  {abstract} void init(Channel channel)
 }
-class ServerBootstrap extends AbstractBootstrap&lt;ServerBootstrap, ServerChannel&gt; {
-  Map&lt;ChannelOption&lt;?&gt;, Object&gt; childOptions
-  Map&lt;AttributeKey&lt;?&gt;, Object&gt; childAttrs
-  ServerBootstrapConfig config
+class ServerBootstrap extends AbstractBootstrap {
   EventLoopGroup childGroup
   ChannelHandler childHandler
   void init(Channel channel)
 }
-</code></pre></div></div><div id=post-footer class="post-footer main-content-wrap"><div class=post-footer-tags><span class="text-color-light text-small">TAGGED IN</span><br><a class="tag tag--primary tag--small" href=https://kevinwang930.github.io/tags/network/>network</a>
+class &#34;ServerBootstrap.ServerBootstrapAcceptor&#34; as Acceptor extends ChannelInboundHandlerAdapter {
+  EventLoopGroup childGroup
+  ChannelHandler childHandler
+  void channelRead(ChannelHandlerContext ctx, Object msg)
+}
+
+ServerBootstrap ..&gt; Acceptor : installs on ServerChannel pipeline
+@enduml
+</code></pre><p>Here is the end-to-end flow from <code>bootstrap.bind(8080)</code> to reading client bytes:</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+participant &#34;ServerBootstrap&#34; as Boot
+participant &#34;Boss EventLoop\n(NioIoHandler)&#34; as Boss
+participant &#34;NioServerSocketChannel&#34; as SrvCh
+participant &#34;ServerBootstrapAcceptor&#34; as Acceptor
+participant &#34;Worker EventLoop\n(NioIoHandler)&#34; as Worker
+participant &#34;NioSocketChannel&#34; as ChildCh
+
+== 1. Bind ==
+Boot -&gt; SrvCh : newChannel() + init() (adds ChannelInitializer)
+Boot -&gt; Boss : bossGroup.register(SrvCh)
+Boss -&gt; SrvCh : doRegister() -&gt; Selector.register(ch, ops=0)\nadds ServerBootstrapAcceptor to pipeline
+Boot -&gt; Boss : doBind0() -&gt; SrvCh.bind(:8080)
+Boss -&gt; SrvCh : unsafe.bind() -&gt; fireChannelActive()
+SrvCh -&gt; Boss : HeadContext -&gt; doBeginRead() -&gt; submit(OP_ACCEPT)
+
+== 2. Accept &amp; Register Child ==
+Boss -&gt; SrvCh : OP_ACCEPT -&gt; NioMessageUnsafe.read() -&gt; accept()
+SrvCh -&gt; Acceptor : pipeline.fireChannelRead(ChildCh)
+Acceptor -&gt; ChildCh : addLast(childHandler) + apply child options
+Acceptor -&gt; Worker : childGroup.register(ChildCh)
+Worker -&gt; ChildCh : doRegister() -&gt; Selector.register(ch, ops=0)\nruns user ChannelInitializer -&gt; fireChannelActive()
+ChildCh -&gt; Worker : HeadContext -&gt; doBeginRead() -&gt; submit(OP_READ)
+
+== 3. Read Data ==
+Worker -&gt; ChildCh : OP_READ -&gt; NioByteUnsafe.read() -&gt; ByteBuf\npipeline.fireChannelRead(byteBuf)
+@enduml
+</code></pre><ol><li><strong>Create & Register</strong>: <code>ServerBootstrap.bind()</code> calls <code>initAndRegister()</code>, instantiating <code>NioServerSocketChannel</code>, adding a <code>ChannelInitializer</code> that installs <code>ServerBootstrapAcceptor</code>, and registering the channel onto the Boss <code>EventLoop</code> with <code>interestOps = 0</code>.</li><li><strong>Bind & Arm <code>OP_ACCEPT</code></strong>: Once registered, <code>doBind0()</code> binds the port on the Boss thread, fires <code>channelActive()</code>, and <code>HeadContext</code> arms <code>OP_ACCEPT</code>.</li><li><strong>Accept & Handoff</strong>: When a client connects, Boss&rsquo;s <code>NioIoHandler</code> invokes <code>NioMessageUnsafe.read()</code>, wraps the accepted socket in a <code>NioSocketChannel</code>, and fires it to <code>ServerBootstrapAcceptor.channelRead()</code>, which attaches <code>childHandler</code> and registers the child onto the Worker <code>EventLoopGroup</code>.</li><li><strong>Worker I/O</strong>: The chosen Worker <code>EventLoop</code> registers the child with its own <code>Selector</code>, runs the user&rsquo;s <code>ChannelInitializer</code>, fires <code>channelActive()</code>, arms <code>OP_READ</code>, and handles all future reads and writes for that connection on its single thread.</li></ol></div></div><div id=post-footer class="post-footer main-content-wrap"><div class=post-footer-tags><span class="text-color-light text-small">TAGGED IN</span><br><a class="tag tag--primary tag--small" href=https://kevinwang930.github.io/tags/network/>network</a>
 <a class="tag tag--primary tag--small" href=https://kevinwang930.github.io/tags/netty/>netty</a></div><div class=post-actions-wrap><nav><ul class="post-actions post-action-nav"><li class=post-action><a class="post-action-btn btn btn--default tooltip--top" href=https://kevinwang930.github.io/post/java/maven/ data-tooltip="java project management - Maven" aria-label="NEXT: java project management - Maven"><i class="fa fa-angle-left"></i>
 <span class="hide-xs hide-sm text-small icon-ml">NEXT</span></a></li><li class=post-action><a class="post-action-btn btn btn--default tooltip--top" href=https://kevinwang930.github.io/post/network/socket/ data-tooltip="Socket Programming Introduction" aria-label="PREVIOUS: Socket Programming Introduction"><span class="hide-xs hide-sm text-small icon-mr">PREVIOUS</span>
 <i class="fa fa-angle-right"></i></a></li></ul></nav><ul class="post-actions post-action-share"><li class="post-action hide-lg hide-md hide-sm"><a class="post-action-btn btn btn--default btn-open-shareoptions" href=#btn-open-shareoptions aria-label="Share this post"><i class="fa fa-share-alt" aria-hidden=true></i></a></li><li class="post-action hide-xs"><a class="post-action-btn btn btn--default" target=new href="https://www.facebook.com/sharer/sharer.php?u=https://kevinwang930.github.io/post/java/netty/" title="Share on Facebook" aria-label="Share on Facebook"><i class="fab fa-facebook-square" aria-hidden=true></i></a></li><li class="post-action hide-xs"><a class="post-action-btn btn btn--default" target=new href="https://twitter.com/intent/tweet?text=https://kevinwang930.github.io/post/java/netty/" title="Share on Twitter" aria-label="Share on Twitter"><i class="fab fa-twitter" aria-hidden=true></i></a></li><li class="post-action hide-xs"><a class="post-action-btn btn btn--default" target=new href="https://www.linkedin.com/sharing/share-offsite/?url=https://kevinwang930.github.io/post/java/netty/" title="Share on Linkedin" aria-label="Share on Linkedin"><i class="fab fa-linkedin" aria-hidden=true></i></a></li><li class=post-action><a class="post-action-btn btn btn--default" href=#disqus_thread aria-label="Leave a comment"><i class="far fa-comment"></i></a></li><li class=post-action><a class="post-action-btn btn btn--default" href=#top aria-label="Back to top"><i class="fa fa-arrow-up" aria-hidden=true></i></a></li></ul></div><div id=disqus_thread><noscript>Please enable JavaScript to view the comments powered by Disqus.</noscript></div><script type=text/javascript>var disqus_config=function(){this.page.url="https://kevinwang930.github.io/post/java/netty/",this.page.identifier="/post/java/netty/"};(function(){if(["localhost","127.0.0.1"].indexOf(window.location.hostname)!=-1){document.getElementById("disqus_thread").innerHTML="Disqus comments not available by default when the website is previewed locally.";return}var t,e=document.createElement("script");e.type="text/javascript",e.async=!0,t="blog-kevinwang930",e.src="//"+t+".disqus.com/embed.js",(document.getElementsByTagName("head")[0]||document.getElementsByTagName("body")[0]).appendChild(e)})()</script></div></article><footer id=footer class=main-content-wrap><span class=copyrights>&copy; 2026 Kevin Wang. All Rights Reserved</span></footer></div><div id=bottom-bar class=post-bottom-bar data-behavior><div class=post-actions-wrap><nav><ul class="post-actions post-action-nav"><li class=post-action><a class="post-action-btn btn btn--default tooltip--top" href=https://kevinwang930.github.io/post/java/maven/ data-tooltip="java project management - Maven" aria-label="NEXT: java project management - Maven"><i class="fa fa-angle-left"></i>
