@@ -170,6 +170,8 @@ byte 0:
 | `5` | Key phase (`K`) | Identifies the active encryption key during key rotation |
 | `6–7` | PN length (`P`) | Packet number length in bytes is this value + 1 |
 
+**Why 1–4 bytes on the wire is enough (62-bit logical Packet Number):** Logically, a QUIC packet number is a **62-bit integer** (`0` to `2^62 - 1`, ≈ 4.6 × 10^18, which never wraps—that is why `ACK`'s `Largest Acknowledged` is a 62-bit varint). To save header bytes, the sender truncates it to only the least-significant **1 to 4 bytes**—enough bits to exceed twice the span of currently unacknowledged packets (up to `2^31`, ≈ 2.1 billion packets in flight at 4 bytes). The receiver reconstructs the full 62-bit packet number by picking the value closest to `largest_received_pn + 1` whose low bytes match the wire value (RFC 9000 §17.1 & Appendix A).
+
 #### QUIC Encryption Levels (How Initial Is Decrypted Before TLS)
 
 Every QUIC packet payload is AEAD-encrypted across three progressively stronger key levels (RFC 9001):
@@ -237,6 +239,25 @@ A QUIC packet's decrypted payload holds one or more **QUIC transport frames** (d
 | `0–1` | `0xc0` | Varint prefix | Fixed `00` (1-byte varint) |
 | `2–6` | `0x3e` | Frame ID | Fixed `00001` (identifies `ACK` frame) |
 | `7` | `0x01` | `E` (`ECN`) | `0` = `0x02` (no ECN counts); `1` = `0x03` (ECN counts follow) |
+
+| Field | Meaning |
+|-------|---------|
+| `Largest Acknowledged` | Highest packet number being acknowledged in this packet number space |
+| `ACK Delay` | Time elapsed since receiving `Largest Acknowledged` (scaled by `2^ack_delay_exponent` μs, default `8` μs units), letting the sender subtract receiver processing delay from RTT |
+| `ACK Range Count` | Number of additional `(Gap, ACK Range Length)` pairs that follow (`0` = single contiguous block) |
+| `First ACK Range` | Number of contiguous packets immediately preceding `Largest Acknowledged` that are also acknowledged (`0` = only `Largest Acknowledged`; `k` = `[Largest - k .. Largest]`) |
+| `ACK Ranges` | Native selective acknowledgment (SACK): each pair reports a gap of `Gap + 2` unacknowledged packets followed by `ACK Range Length + 1` acknowledged packets |
+| `ECN Counts` | Present only if `E=1` (`0x03`): cumulative counts of received `ECT(0)`, `ECT(1)`, and `ECN-CE` packets for congestion control |
+
+**Packet-level, not stream-level (how the sender knows what was acked):** An `ACK` frame carries only **QUIC packet numbers**—never Stream IDs or byte offsets. It works because every QUIC packet gets a unique, monotonically increasing Packet Number (`PN`, never reused even on retransmission), and the **sender remembers what it packed into each `PN`** in a local sent-packet table:
+
+```text
+Client's local sent-packet table (1-RTT space):
+  PN = 1 -> Stream 2, offset 0..2  (00 04 00: Control + SETTINGS)
+  PN = 2 -> Stream 0, offset 0..70 (HEADERS + DATA, FIN=1)
+```
+
+When the server replies with `02 01 00 00 00` (`Largest Acknowledged = 1`, `First ACK Range = 0` -> packet `1` only), the client simply looks up `PN = 1` in its table and knows Stream `2`'s `SETTINGS` bytes were delivered. If `PN = 1` is lost, the client resends those same Stream `2` bytes in a *new* packet (e.g., `PN = 5`), so the `ACK` unambiguously tells the client which copy arrived (fixing TCP's retransmission ambiguity) while keeping `ACK` frames tiny even when one packet carries multiple streams. QUIC keeps three independent packet number spaces—**Initial**, **Handshake**, and **1-RTT (Application Data)**—each starting at `0`, so an `ACK` only references packet numbers from its own encryption level.
 
 **3. `CRYPTO` Frame (`0x06`, RFC 9000 §19.6)** — carries ordered TLS 1.3 handshake bytes:
 
@@ -510,12 +531,18 @@ Both sides now derive **1-RTT application keys** and switch to the compact Short
 
 #### Step 3: Control Streams (`SETTINGS`)
 
-Each side opens its long-lived unidirectional control stream (`2` for client, `3` for server) inside a **1-RTT Short Header** packet (`0x40` = `01 0 00 0 00`: short header, fixed bit, 1-byte PN) with `FIN=0` (`0x0a`) and sends **3 bytes** (`00 04 00`):
+Unlike HTTP/2, HTTP/3 has **no `SETTINGS` ACK** frame and no reply on the peer's control stream (it is unidirectional). Instead, each side independently opens its own long-lived unidirectional control stream (`2` for client, `3` for server) inside a **1-RTT Short Header** packet (`0x40` = `01 0 00 0 00`: short header, fixed bit, 1-byte PN) with `FIN=0` (`0x0a`), and QUIC's transport `ACK` frame (`0x02`) confirms packet delivery.
+
+**3a. Client Control Stream (Client -> Server, Stream `2`):**
 
 ```text
-QUIC Short Header (client -> server):
+UDP header (8 bytes):
+  c3 50 | 01 bb | length | checksum
+  50000 | 443   | len    | csum
+
+QUIC Short Header (client -> server, 1-RTT application key):
   40 | 01 02 03 04 05 06 07 08 | 01
-  SH | 8-byte DCID             | PN = 1
+  SH | 8-byte DCID (server's)  | PN = 1
 
 Decrypted QUIC STREAM frame:
   0a | 02       | 03     | 00 04 00
@@ -527,7 +554,27 @@ HTTP/3 control stream bytes:
   (Control — prefix, not a frame)
 ```
 
-The server sends the identical `00 04 00` on unidirectional stream `3` (`0a 03 03 00 04 00`).
+**3b. Server Control Stream (Server -> Client, Stream `3`):**
+
+```text
+UDP header (8 bytes):
+  01 bb | c3 50 | length | checksum
+  443   | 50000 | len    | csum
+
+QUIC Short Header (server -> client, 1-RTT application key):
+  40 | 11 12 13 14 15 16 17 18 | 01
+  SH | 8-byte DCID (client's)  | PN = 1
+
+Decrypted QUIC payload:
+  02 01 00 00 00                -> ACK frame (0x02) acknowledging client 1-RTT PN 1
+  0a | 03       | 03     | 00 04 00
+  ST | stream 3 | len 3  | HTTP/3 payload (LEN=1, FIN=0 -> control stream stays open)
+
+HTTP/3 control stream bytes:
+  [00]                          [04       | 00]
+  unidirectional stream type 0   HTTP/3 frame: SETTINGS (0x04), length = 0
+  (Control — prefix, not a frame)
+```
 
 #### Step 4: Client Request on Stream 0 (`HEADERS` + `DATA`)
 

@@ -76,8 +76,168 @@ Transmission Control Protocol is a communications standard that enables applicat
   2. window scale (3 bytes)
 
 ### TCP connection
+
+TCP is connection-oriented and full-duplex: both endpoints synchronize sequence numbers before exchanging data (3-way handshake) and close each direction independently when finished (4-way close). Both `SYN` and `FIN` consume **1 sequence number** even when carrying 0 payload bytes, so every control transition can be reliably acknowledged.
+
+#### Opening Handshake (3-Way Handshake)
+
 ![tcp-handshake](images/tcp-handshake.png)
+
+Why three packets instead of two? Both sides must exchange their own **Initial Sequence Number (ISN)** and confirm that the peer received it (while negotiating options like `MSS` and `Window Scale`). With only two packets, the server would not know whether its own ISN reached the client.
+
+**Worked example:** Client `192.0.2.1:50000` (`0xc350`, `ISN = 1000`) connects to Server `192.0.2.2:443` (`0x01bb`, `ISN = 5000`), negotiating `MSS = 1460` (`0x05b4`):
+
+```plantuml
+@startuml
+participant "Client\n(192.0.2.1:50000)" as C
+participant "Server\n(192.0.2.2:443)" as S
+
+note over S : LISTEN
+C -> S ++ #D6EAF8 : 1. SYN (seq=1000, ack=0, MSS=1460)
+note over C : SYN_SENT
+note over S : SYN_RCVD
+S -> C ++ #D5F5E3 : 2. SYN+ACK (seq=5000, ack=1001, MSS=1460)
+deactivate S
+C -> S : 3. ACK (seq=1001, ack=5001)
+deactivate C
+note over C, S : ESTABLISHED (both directions ready for data)
+@enduml
+```
+
+```text
+TCP header field order (20 bytes + optional 4-byte MSS):
+  src   | dst   | seq         | ack         | off/flg | win   | csum | urg   | [options]
+
+1. Client -> Server: SYN (CLOSED -> SYN_SENT, 24 bytes)
+  c3 50 | 01 bb | 00 00 03 e8 | 00 00 00 00 | 60 02   | ff ff | csum | 00 00 | 02 04 05 b4
+  50000 | 443   | seq = 1000  | ack = 0     | 24B SYN | 65535 | csum | 0     | MSS = 1460
+
+2. Server -> Client: SYN + ACK (LISTEN -> SYN_RCVD, 24 bytes)
+  01 bb | c3 50 | 00 00 13 88 | 00 00 03 e9 | 60 12   | ff ff | csum | 00 00 | 02 04 05 b4
+  443   | 50000 | seq = 5000  | ack = 1001  | 24B S+A | 65535 | csum | 0     | MSS = 1460
+
+3. Client -> Server: ACK (Client -> ESTABLISHED; Server on receipt -> ESTABLISHED, 20 bytes)
+  c3 50 | 01 bb | 00 00 03 e9 | 00 00 13 89 | 50 10   | ff ff | csum | 00 00
+  50000 | 443   | seq = 1001  | ack = 5001  | 20B ACK | 65535 | csum | 0
+```
+
+* Flags byte (`CWR|ECE|URG|ACK|PSH|RST|SYN|FIN`): `0x02` = `SYN`, `0x12` = `SYN | ACK`, `0x10` = `ACK`.
+* Data offset nibble: `0x60` = `6 × 4 = 24` bytes (includes the 4-byte `MSS` option `02 04 05 b4`); `0x50` = `5 × 4 = 20` bytes (no options).
+
+#### TLS 1.3 Handshake (Over `ESTABLISHED` TCP)
+
+For HTTPS (port `443`), once TCP reaches `ESTABLISHED`, TLS 1.3 runs a **1-RTT cryptographic handshake** inside TCP `PSH|ACK` (`0x18`) segments before any application data is sent:
+
+```plantuml
+@startuml
+participant "Client\n(192.0.2.1:50000)" as C
+participant "Server\n(192.0.2.2:443)" as S
+
+note over C, S : TCP ESTABLISHED (seq=1001, ack=5001)
+C -> S ++ #D6EAF8 : 1. TLS ClientHello (record 0x16, SNI, key_share: x25519)
+S -> C ++ #D5F5E3 : 2a. TLS ServerHello (record 0x16, cipher, key_share: x25519)
+note over C, S : Both sides compute ECDHE shared secret -> derive Handshake keys
+S -> C : 2b. {EncryptedExtensions, Certificate, CertificateVerify, Finished} (record 0x17)
+deactivate S
+C -> S : 3. {Finished} (record 0x17, 58 bytes)
+deactivate C
+note over C, S : Application keys active -> encrypted data flows in TLS 0x17 records
+@enduml
+```
+
+```text
+Every TLS 1.3 record starts with a 5-byte header inside the TCP payload:
+  content_type (1B) | legacy_version (2B) | length (2B) | fragment (length bytes)
+
+1. Client -> Server: Plaintext ClientHello (TCP PSH|ACK = 0x18, seq = 1001, ack = 5001)
+  TLS Record:
+    16 | 03 01 | len | 01 <3B len> <ClientHello>
+    HS | TLS10 | len | supported_versions: TLS 1.3, key_share: x25519, SNI: foo.com
+
+2. Server -> Client: Plaintext ServerHello + Encrypted Handshake Flight (TCP PSH|ACK = 0x18)
+  TLS Record 1 (plaintext):
+    16 | 03 03 | len | 02 <3B len> <ServerHello>
+    HS | TLS12 | len | cipher_suite: TLS_AES_128_GCM_SHA256, key_share: x25519
+  --> Both sides derive TLS Handshake keys from ECDHE key_share.
+
+  TLS Record 2 (encrypted with server Handshake key; outer type 0x17, inner type 0x16):
+    17 | 03 03 | len | <AEAD ciphertext + 16B GCM tag>
+    Decrypted payload:
+      08 <len> EncryptedExtensions
+      0b <len> Certificate (foo.com)
+      0f <len> CertificateVerify (signature over handshake transcript)
+      14 00 00 20 <32B verify_data> (Finished)
+      16 (inner content type = Handshake)
+
+3. Client -> Server: Encrypted Finished (TCP PSH|ACK = 0x18, 58-byte TLS record)
+  TLS Record (36B Finished + 1B inner type 0x16 + 16B GCM tag = 53B = 0x0035):
+    17 | 03 03 | 00 35 | <53B AEAD ciphertext + tag>
+    Decrypted payload:
+      14 00 00 20 <32B HMAC-SHA256 verify_data> | 16
+      Finished (0x14, 36 bytes)                | inner type = Handshake (0x16)
+  --> Both sides derive TLS application traffic keys. Application data now flows in 17 | 03 03 records (inner type 0x17).
+```
+
+* Because TLS runs **above** TCP, total connection setup takes **2 RTTs** before the first application byte arrives at the server (1 RTT for TCP `SYN`/`SYN-ACK` + 1 RTT for TLS `ClientHello`/`ServerHello`).
+
+#### Closing Handshake (TLS `close_notify` + TCP 4-Way Orderly Close)
+
 ![tcp-handoff](images/tcp-handoff.png)
+
+When TLS is in use, the closing side first sends an authenticated TLS **`close_notify`** alert (`01 00`, inner type `0x15` Alert) inside an encrypted `0x17` record **before** sending TCP `FIN`. Because TCP `FIN` is not cryptographically signed, `close_notify` prevents an attacker from silently truncating the TLS byte stream with a forged TCP `FIN` or `RST`.
+
+Why four TCP packets instead of three? Because TCP is **full-duplex**, each send direction closes independently. When the client calls `close()` and sends `FIN`, it only closes the **client -> server** half; the server immediately acknowledges (`CLOSE_WAIT`) and may continue sending remaining data before its own application calls `close()` and sends `FIN`. *(If the server has no pending data and closes immediately, it can combine steps 2 and 3 into a single `FIN + ACK` segment.)*
+
+**Worked example:** Showing TLS `close_notify` followed by the TCP 4-way close (with `seq = 1001`, `ack = 5001` representing the next sequence numbers at close time):
+
+```plantuml
+@startuml
+participant "Client (Active Close)\n(192.0.2.1:50000)" as C
+participant "Server (Passive Close)\n(192.0.2.2:443)" as S
+
+note over C, S : TCP ESTABLISHED + TLS Active
+C -> S : 0. TLS close_notify (record 0x17, encrypted alert 01 00, 24 B)
+C -> S ++ #F9E79F : 1. FIN+ACK (seq=1001, ack=5001)
+note over C : FIN_WAIT_1
+note over S : CLOSE_WAIT (server may finish sending data + close_notify)
+S -> C : 2. ACK (seq=5001, ack=1002)
+note over C : FIN_WAIT_2
+S -> C ++ #FAD7A0 : 3. FIN+ACK (seq=5001, ack=1002)
+note over S : LAST_ACK
+deactivate S
+note over C : TIME_WAIT (waits 2 * MSL)
+C -> S : 4. ACK (seq=1002, ack=5002)
+deactivate C
+note over S : CLOSED
+note over C : CLOSED (after 2 * MSL)
+@enduml
+```
+
+```text
+0. Client -> Server: TLS close_notify Alert (before TCP FIN, inside TCP PSH|ACK = 0x18)
+  TLS Record (2B alert + 1B inner type 0x15 + 16B GCM tag = 19B = 0x0013):
+    17 | 03 03 | 00 13 | <19B AEAD ciphertext + tag>
+    Decrypted payload: 01 00 (warning, close_notify) | 15 (inner type = Alert)
+
+1. Client -> Server: FIN + ACK (Client: ESTABLISHED -> FIN_WAIT_1; Server -> CLOSE_WAIT)
+  c3 50 | 01 bb | 00 00 03 e9 | 00 00 13 89 | 50 11   | ff ff | csum | 00 00
+  50000 | 443   | seq = 1001  | ack = 5001  | 20B F+A | 65535 | csum | 0
+
+2. Server -> Client: ACK (Client -> FIN_WAIT_2; Server remains in CLOSE_WAIT)
+  01 bb | c3 50 | 00 00 13 89 | 00 00 03 ea | 50 10   | ff ff | csum | 00 00
+  443   | 50000 | seq = 5001  | ack = 1002  | 20B ACK | 65535 | csum | 0
+
+3. Server -> Client: FIN + ACK (Server -> LAST_ACK; Client -> TIME_WAIT)
+  01 bb | c3 50 | 00 00 13 89 | 00 00 03 ea | 50 11   | ff ff | csum | 00 00
+  443   | 50000 | seq = 5001  | ack = 1002  | 20B F+A | 65535 | csum | 0
+
+4. Client -> Server: ACK (Server -> CLOSED; Client -> CLOSED after 2 * MSL)
+  c3 50 | 01 bb | 00 00 03 ea | 00 00 13 8a | 50 10   | ff ff | csum | 00 00
+  50000 | 443   | seq = 1002  | ack = 5002  | 20B ACK | 65535 | csum | 0
+```
+
+* Flags `0x11` = `FIN | ACK` (`ACK` is always set on segments after the initial `SYN`). Notice how `FIN` consumes 1 sequence number (`1001 -> ack 1002`, `5001 -> ack 5002`).
+* **Why `TIME_WAIT` (`2 × MSL`)?** Two reasons: (1) if the client's final `ACK` (packet 4) is lost, the server retransmits `FIN` and the client is still alive to re-`ACK` it; (2) any delayed old segments from this 4-tuple expire in the network before a new connection can reuse the same ports.
 
 ### Conditions under which a TCP connection is terminated
 
