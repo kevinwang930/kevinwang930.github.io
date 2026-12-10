@@ -1,22 +1,24 @@
 ---
-title: "JVM Heap Memory Inspection"
+title: "JVM Runtime Inspection: Built-in JDK Tools"
 date: 2026-10-18T10:00:00+02:00
 categories:
 - java
 - jvm
-- gc
 tags:
 - jvm
-- gc
-- heap
+- diagnostics
 keywords:
+- jps
+- jcmd
+- jstack
 - jmap
 - jstat
+- jinfo
 - jhsdb
 - NMT
 ---
 
-Inspecting a running JVM heap means attaching to the live process and reading the Java objects it holds. Four JDK tools do that: `jcmd`, `jmap`, `jstat`, and `jhsdb jmap --pid`.
+Runtime inspection of a HotSpot JVM—covering heap and native memory, GC behavior, thread states, JIT compilation, and VM configuration—is performed by seven built-in OpenJDK utilities (`jps`, `jstat`, `jcmd`, `jstack`, `jmap`, `jinfo`, `jhsdb`). All seven are implemented within OpenJDK on top of three HotSpot diagnostic interfaces.
 
 <!--more-->
 
@@ -24,163 +26,117 @@ Inspecting a running JVM heap means attaching to the live process and reading th
 
 ## 1. Overview
 
-The Java heap is the storage `new` draws from. A generational collector splits it into a young generation, Eden and Survivor, and an old generation. Process RSS is larger than that heap: Metaspace, thread stacks, the code cache, and direct buffers sit outside it and are not reclaimed by a young collection.
+Every standard JDK diagnostic tool is included in the OpenJDK repository, pairing a command-line module (`src/jdk.jcmd/` or `src/jdk.hotspot.agent/`) with one of three runtime inspection interfaces provided by HotSpot (`src/hotspot/`). They differ fundamentally in execution context (out-of-process vs. in-VM), IPC transport, and pause semantics.
 
-Four tools attach to that running process. They differ in whether the VM runs the inspection itself, and in whether any object is visited.
+### 1.1 HotSpot PerfData Shared Memory
 
-| Tool | How it attaches | What it can print |
-|------|-----------------|-------------------|
-| `jcmd` | A diagnostic command inside the VM | Heap occupancy, a class histogram, an HPROF file, the finalizer queue |
-| `jmap` | The attach listener | A class histogram, an HPROF file, the finalizer queue |
-| `jstat` | Performance counters | Generation capacity and occupancy, sampled while mutators run |
-| `jhsdb jmap --pid` | The serviceability agent, reading the process from outside | A heap summary, a class histogram, an HPROF file, the finalizer queue |
+Implemented in `src/hotspot/share/runtime/perfMemory.cpp`, `src/hotspot/os/posix/perfMemory_posix.cpp`, and `src/hotspot/share/runtime/perfData.cpp` (consumed by `jps` and `jstat` via `jdk.internal.jvmstat`).
 
----
+During VM initialization, HotSpot creates a memory-mapped file at `/tmp/hsperfdata_<user>/<pid>` and exports two categories of data into it: immutable process metadata (`sun.rt.javaCommand`, `sun.rt.jvmArgs`, `sun.rt.jvmFlags`) and continuously updated runtime counters (generation capacity and occupancy, GC counts and pause times, classloading totals, and JIT compilation metrics). External tools map this file read-only directly from the filesystem. Because no signal, socket attach, or safepoint is involved, PerfData sampling introduces no stop-the-world pause on mutator threads.
 
-## 2. jcmd
+Availability depends on the default `-XX:+UsePerfData` flag and filesystem visibility; JVMs started with `-XX:-UsePerfData`, owned by a different user, or isolated in a separate `/tmp` mount namespace are not discoverable through this interface.
 
-`jcmd <pid> <command>` attaches and runs a diagnostic command inside the process. `GC.heap_info` prints heap occupancy. `GC.class_histogram` and `GC.heap_dump` walk objects at a safepoint. `GC.finalizer_info` prints the finalizer queue.
+### 1.2 Attach API and HotSpot Attach Listener
 
-| Command | What it prints |
-|---------|----------------|
-| `jcmd <pid> GC.heap_info` | Reserved, committed, and used bytes, and the size of each generation. |
-| `jcmd <pid> GC.class_histogram` | Instance count and shallow bytes per class, after a full collection. |
-| `jcmd <pid> GC.class_histogram -all=true` | The same histogram, including unreachable objects. |
-| `jcmd <pid> GC.heap_dump <file>` | HPROF of reachable objects. A full collection runs first. |
-| `jcmd <pid> GC.heap_dump -all=true -gz=1 <file>` | HPROF including unreachable objects, gzipped. `-gz` is 1 through 9. `-overwrite=true` replaces an existing file. `-parallel=<n>` is the writer count; `0` or `1` writes on one thread. |
-| `jcmd <pid> GC.finalizer_info` | Instances waiting for finalization, counted by class. |
+Implemented on the client side in `src/jdk.attach/linux/classes/sun/tools/attach/VirtualMachineImpl.java` and inside HotSpot in `src/hotspot/share/services/attachListener.cpp`, `src/hotspot/os/posix/attachListener_posix.cpp`, and `src/hotspot/share/services/diagnosticCommand.cpp` (consumed by `jcmd`, `jstack`, `jmap`, and `jinfo`).
 
-`GC.heap_info` sums heap occupancy, including unreachable objects that the next collection would drop. The histogram's byte column is shallow size: the object's own header and fields. A `byte[]` line and the `String` or cache entry that points at it are separate rows. The HPROF file records every reference. A viewer then computes retained size, the bytes that would become unreachable if one object were removed. That dominator tree is computed by the viewer from the references in the file.
+Rather than keeping an IPC listener open from startup, HotSpot initializes its attach server lazily:
 
-### Inspecting a leak
+1. The client creates a sentinel file (`.attach_pid<pid>`) and sends `SIGQUIT` to the target JVM.
+2. HotSpot's Signal Dispatcher thread detects `.attach_pid<pid>` and spawns the **Attach Listener** thread, which binds a Unix domain socket at `/tmp/.java_pid<pid>`.
+3. The client connects to `/tmp/.java_pid<pid>` and transmits an attach operation (`"jcmd"`, `"threaddump"`, `"inspectheap"`, `"dumpheap"`, `"printflag"`, or `"setflag"`) along with its arguments.
+4. HotSpot executes the operation directly within the target VM and streams the output back over the socket.
 
-Take pid `4120`, a service whose heap grows and stays grown after GC. Read occupancy, then the live classes, then the owner.
+Pause impact depends on the requested operation: configuration queries (`VM.flags`, `printflag`, `VM.metaspace basic`) run without stopping mutators, whereas consistent heap or thread snapshots (`VM_GC_HeapInspection`, `VM_HeapDumper`, `VM_PrintThreads`) must bring all Java threads to a VM safepoint.
 
-```text
-jcmd 4120 GC.heap_info
-```
+### 1.3 HotSpot Serviceability Agent (SA)
 
-The first sample reports used 445440K, with Eden 30M, Survivor 5M, and Old 400M. After the service has taken more traffic, and after a histogram has forced a full collection:
+Implemented in `src/jdk.hotspot.agent/share/classes/sun/jvm/hotspot/SALauncher.java` and Linux native library `src/jdk.hotspot.agent/linux/native/libsaproc/ps_proc.c`, relying on internal C++ layout metadata exported by HotSpot in `gHotSpotVMStructs` (`src/hotspot/share/runtime/vmStructs.cpp`) (consumed by `jhsdb`).
 
-```text
-jcmd 4120 GC.heap_info
-```
+Unlike the Attach API, the Serviceability Agent performs inspection entirely outside the target JVM using OS-level debugging primitives. On Linux, `libsaproc` invokes `ptrace(PTRACE_ATTACH)` to suspend all OS threads of the target process, reads raw address-space memory through `/proc/<pid>/mem`, and reconstructs HotSpot C++ structures, Java thread stacks, and heap objects by resolving offsets from `gHotSpotVMStructs` in `libjvm.so`.
 
-Used is 947200K, Eden 20M, Survivor 5M, and Old 900M. The heap committed more memory to hold Old. Eden did not grow. The retained data is in the old generation.
-
-```text
-jcmd 4120 GC.class_histogram
-```
-
-```text
- num     #instances         #bytes  class name (module)
--------------------------------------------------------
-   1:        400000       48000000  [B (java.base@22)
-   2:        400000       12800000  com.example.Session
-```
-
-A later sample, again after the collection this command requests:
-
-```text
-   1:        800000       96000000  [B (java.base@22)
-   2:        800000       25600000  com.example.Session
-```
-
-`[B` is `byte[]`. Both lines doubled and both survived a full GC, so the arrays and the `Session` objects are reachable. The histogram names those two classes. Write the reachable graph to name the object that points at them:
-
-```text
-jcmd 4120 GC.heap_dump /tmp/heap.hprof
-```
-
-In the viewer, one `com.example.SessionCache` has a small shallow size and a retained size that covers the `Session` instances and their `byte[]` elements. That cache is the leak: it inserts sessions and never removes them. The `byte[]` row was the bytes; `SessionCache` is the owner.
-
-If the class that survives is also the class in the finalizer queue, the retainer is the queue rather than an application cache:
-
-```text
-jcmd 4120 GC.finalizer_info
-```
-
-```text
-Unreachable instances waiting for finalization
-#instances  class name
------------------------
-    800000  com.example.Buffer
-```
-
-Those instances are unreachable from application roots and still live, because the finalizer queue is a GC root. `jcmd 4120 GC.run_finalization` runs `System.runFinalization()`. A later `GC.class_histogram` drops the class only after `finalize` has run and a following collection reclaims the instances.
+Because SA requires neither an active Attach Listener nor cooperation from the JVM to reach a safepoint, it can inspect an unresponsive process or an offline core dump (`--exe` + `--core`). The trade-off is that the entire OS process remains frozen for the duration of attachment, and heap reads reflect raw memory without prior garbage collection.
 
 ---
 
-## 3. jmap
+## 2. Built-in JDK Inspection Tools
 
-`jmap` attaches to the running process. `-histo` and `-dump` walk the heap at a safepoint, the same walks as `GC.class_histogram` and `GC.heap_dump`. `-finalizerinfo` forwards to `GC.finalizer_info`. `jmap -histo` and `jmap -dump` include unreachable objects unless `live` is set. `live` requests a full collection first. `all` is the default and keeps garbage.
+All seven tools ship with the JDK and live directly in the OpenJDK repository (`src/jdk.jcmd/` and `src/jdk.hotspot.agent/`):
 
-| Command | What it prints |
-|---------|----------------|
-| `jmap -histo <pid>` | Histogram of every object, including unreachable ones. |
-| `jmap -histo:live <pid>` | Histogram after a full collection. |
-| `jmap -histo:live,file=<file>,parallel=<n> <pid>` | The same histogram, written to `<file>`. `all` may replace `live`. |
-| `jmap -dump:format=b,file=<file> <pid>` | HPROF of every object, including unreachable ones. |
-| `jmap -dump:live,format=b,file=<file>,gz=<level> <pid>` | HPROF after a full collection. `gz` is 1 through 9 and may be omitted. |
-| `jmap -finalizerinfo <pid>` | The same report as `GC.finalizer_info`. |
+| Tool | OpenJDK Source Module | Underlying Interface | Pause Impact | Primary Diagnostic Scope |
+|------|-----------------------|----------------------|--------------|--------------------------|
+| **`jps`** | `jdk.jcmd` | 1.1 PerfData `mmap` | None | Discover local JVM PIDs, main class, args, and VM flags |
+| **`jstat`** | `jdk.jcmd` | 1.1 PerfData `mmap` | None | Continuous GC, heap, Metaspace, classloading, and JIT counters |
+| **`jcmd`** | `jdk.jcmd` | 1.2 Attach API (`DCmd`) | Safepoint for heap/thread snapshots | Unified tool: heap, GC, threads, flags, NMT, Metaspace, JFR |
+| **`jstack`** | `jdk.jcmd` | 1.2 Attach API (`threaddump`) | Brief safepoint | Thread stack traces, lock ownership, deadlock detection |
+| **`jmap`** | `jdk.jcmd` | 1.2 Attach API (`inspectheap` / `dumpheap`) | Safepoint (+ optional Full GC) | Class histograms, HPROF dumps, finalizer & classloader info |
+| **`jinfo`** | `jdk.jcmd` | 1.2 Attach API (`printflag` / `setflag`) | None | View VM flags & system properties; toggle manageable flags live |
+| **`jhsdb`** | `jdk.hotspot.agent` | 1.3 Serviceability Agent (`ptrace`) | Freezes entire OS process | Heap, threads, and flags on hung JVMs or offline core dumps |
 
-The byte column is shallow size. Retained size comes from a viewer opened on the dump.
+> **Production rule of thumb:** Start with zero-pause tools (`jps`, `jstat`), prefer `jcmd` for live diagnostics (Oracle's unified successor to `jstack`/`jmap`/`jinfo`), and reserve `jhsdb` for unresponsive JVMs or post-mortem core dumps.
 
-### Inspecting a leak
+### 2.1 `jps` — Process Discovery
 
-Compare two live histograms. A class that grows in the live set is retained. A class that appears only when `live` is omitted is garbage from the last mutator interval, not a leak.
+* **OpenJDK source**: `src/jdk.jcmd/share/classes/sun/tools/jps/Jps.java` (using `jdk.internal.jvmstat`).
+* **Interface (PerfData `mmap`)**: Scans `/tmp/hsperfdata_<user>/` and reads metadata counters (`sun.rt.javaCommand`, `sun.rt.jvmArgs`, `sun.rt.jvmFlags`) directly from each JVM's shared-memory PerfData file—no attach handshake and zero impact on running JVMs.
 
-```text
-jmap -histo:live,file=/tmp/h1.txt 4120
-```
-
-After the same traffic that filled Old in the `jcmd` reading:
-
-```text
-jmap -histo:live,file=/tmp/h2.txt 4120
-```
-
-```text
- num     #instances         #bytes  class name (module)
--------------------------------------------------------
-   1:        800000       96000000  [B (java.base@22)
-   2:        800000       25600000  com.example.Session
-```
-
-`/tmp/h1.txt` had half those instances. Both samples already excluded unreachable objects, so the extra `Session` and `byte[]` instances are still rooted. Write the graph of that live set:
+| Command | Output |
+|---------|--------|
+| `jps` | PID and short main class or JAR name |
+| `jps -q` | PIDs only |
+| `jps -l` | Full package-qualified main class or full JAR path |
+| `jps -m` | Arguments passed to `main()` |
+| `jps -v` | JVM flags (e.g., `-Xmx`, GC selection) |
+| `jps -lvm` | Combined full class/JAR, main args, and JVM flags |
 
 ```text
-jmap -dump:live,format=b,file=/tmp/heap.hprof 4120
+$ jps -lvm
+4120 com.example.SessionService --port=8080 -Xms512m -Xmx2g -XX:+UseG1GC
+9812 jdk.jcmd/sun.tools.jps.Jps -lvm
 ```
 
-The viewer shows the same dominator as the `jcmd` dump: `com.example.SessionCache` retains the sessions, and each session retains one `byte[]`. If `jmap -finalizerinfo 4120` prints that same class with a matching instance count, the queue is the root, and the next step is `jcmd 4120 GC.run_finalization` followed by another `-histo:live`.
+### 2.2 `jstat` — Zero-Pause Telemetry (GC, Classloading, JIT)
 
----
+* **OpenJDK source**: `src/jdk.jcmd/share/classes/sun/tools/jstat/Jstat.java` (using `jdk.internal.jvmstat`).
+* **Interface (PerfData `mmap`)**: Maps `/tmp/hsperfdata_<user>/<pid>` read-only and polls HotSpot's `PerfCounter` values every `<interval>` (milliseconds, or append `s` for seconds) for `<count>` samples (or continuously if omitted). Mutator threads never pause.
 
-## 4. jstat
+| Command | Area | What It Samples |
+|---------|------|-----------------|
+| `jstat -gc <pid> [<interval> [<count>]]` | GC / Heap | Capacity and used KB of each generation, plus GC counts and pause times |
+| `jstat -gcutil <pid> [<interval> [<count>]]` | GC / Heap | Space occupancy as percentages (`S0`, `S1`, `E`, `O`, `M`, `CCS`) and GC totals |
+| `jstat -gccause <pid>` | GC / Heap | `-gcutil` columns plus cause of the last (`LGCC`) and current (`GCC`) collection |
+| `jstat -gcmetacapacity <pid>` | Metaspace | Minimum, current, and maximum Metaspace and compressed class space capacity |
+| `jstat -class <pid>` | Classloading | Loaded/unloaded class counts, bytes, and total classloading time |
+| `jstat -compiler <pid>` | JIT | Total JIT compilations, failed compilations, and last compiled method |
+| `jstat -printcompilation <pid>` | JIT | Most recently compiled method and bytecode size |
 
-`jstat` samples the performance counters the VM exports. The mutators keep running. `<interval>` is milliseconds unless it ends in `s`. `<count>` is how many samples to print; omitted, sampling continues until the JVM or `jstat` exits.
+**`jstat -gc` columns** (defined in `src/jdk.jcmd/share/classes/sun/tools/jstat/resources/jstat_options`):
 
-| Command | What it prints |
-|---------|----------------|
-| `jstat -gc <pid> [<interval> [<count>]]` | Capacity and used bytes of each generation, plus collection counts and times. |
-| `jstat -gccapacity <pid>` | Current, minimum, and maximum capacity of each space. |
-| `jstat -gcutil <pid>` | Occupancy of each space as a percentage. |
-| `jstat -gccause <pid>` | The `-gcutil` columns, plus the cause of the last collection and of a collection in progress. |
-| `jstat -gcnew <pid>` | New-generation capacity, occupancy, and collection counts. |
-| `jstat -gcnewcapacity <pid>` | New-generation minimum, current, and maximum capacity. |
-| `jstat -gcold <pid>` | Old-generation capacity, occupancy, collection counts, and metaspace occupancy. |
-| `jstat -gcoldcapacity <pid>` | Old-generation minimum, current, and maximum capacity. |
+| Column | Unit | PerfData Counter | Meaning |
+|--------|------|------------------|---------|
+| `S0C` | KB | `sun.gc.generation.0.space.1.capacity` | Current Survivor 0 space capacity |
+| `S1C` | KB | `sun.gc.generation.0.space.2.capacity` | Current Survivor 1 space capacity |
+| `S0U` | KB | `sun.gc.generation.0.space.1.used` | Survivor 0 space utilization |
+| `S1U` | KB | `sun.gc.generation.0.space.2.used` | Survivor 1 space utilization |
+| `EC` | KB | `sun.gc.generation.0.space.0.capacity` | Current Eden space capacity |
+| `EU` | KB | `sun.gc.generation.0.space.0.used` | Eden space utilization |
+| `OC` | KB | `sun.gc.generation.1.space.0.capacity` | Current Old generation capacity |
+| `OU` | KB | `sun.gc.generation.1.space.0.used` | Old generation utilization |
+| `MC` | KB | `sun.gc.metaspace.capacity` | Current Metaspace committed capacity |
+| `MU` | KB | `sun.gc.metaspace.used` | Metaspace utilization |
+| `CCSC` | KB | `sun.gc.compressedclassspace.capacity` | Current Compressed Class Space committed capacity |
+| `CCSU` | KB | `sun.gc.compressedclassspace.used` | Compressed Class Space utilization |
+| `YGC` | count | `sun.gc.collector.0.invocations` | Cumulative number of young-generation GC events |
+| `YGCT` | s | `sun.gc.collector.0.time` | Cumulative young-generation GC pause time |
+| `FGC` | count | `sun.gc.collector.1.invocations` | Cumulative number of full GC events |
+| `FGCT` | s | `sun.gc.collector.1.time` | Cumulative full GC pause time |
+| `CGC` | count | `sun.gc.collector.2.invocations` | Cumulative number of concurrent GC stop-the-world phases (e.g., G1 Remark and Cleanup) |
+| `CGCT` | s | `sun.gc.collector.2.time` | Cumulative stop-the-world time spent in concurrent GC phases |
+| `GCT` | s | `collector.{0,1,2}.time` sum | Total cumulative GC pause time (`YGCT + FGCT + CGCT`) |
 
-`O` is old-generation occupancy as a percentage of its current capacity. `OU` is old-generation used bytes, in KB, from `-gc`. `FGC` counts full collections. Eden occupancy oscillates because young collections empty it. Old occupancy that steps up at promotion and stays up after `FGC` increases is data a full collection could not free.
+*(Under G1 GC, `S0C` and `S0U` are always `0.0` because G1 exposes its survivor regions under `S1C`/`S1U`. `jstat -gcutil` replaces each `*C`/`*U` pair with a single percentage column—`S0`, `S1`, `E`, `O`, `M`, `CCS`—while keeping the identical `YGC` through `GCT` columns.)*
 
-### Inspecting a leak
-
-Sample the percentages every five seconds, six times, on the same pid:
-
-```text
-jstat -gcutil 4120 5000 6
-```
+**Reading a heap leak signal (`jstat -gcutil 4120 5000 6`):**
 
 ```text
   S0     S1     E      O      M     CCS      YGC     YGCT     FGC    FGCT     CGC     CGCT       GCT
@@ -192,74 +148,133 @@ jstat -gcutil 4120 5000 6
   0.00   0.00   5.00  91.00  94.14  90.22    160    2.440       4   0.980       5    0.070     3.490
 ```
 
-`E` falls at each young collection (`YGC` 120 to 160). `O` rises from 41 to 91. `FGC` goes from 2 to 4. The sample in which `FGC` becomes 3 shows `O` at 74, up from 48 in the previous sample; the sample in which `FGC` becomes 4 shows `O` at 91, up from 83. A full collection ran inside those intervals and the old generation was fuller at the next sample. That is retained data, not a transient Eden spike.
+Eden (`E`) naturally oscillates across young collections (`YGC` 120 -> 160), while Old (`O`) climbs steadily from `41%` to `91%` and remains high even after full collections (`FGC` 2 -> 4)—a classic retained-object leak signature.
 
-`jstat -gccause 4120` adds `LGCC` and `GCC`, the cause of the last collection and of a collection in progress. A young-collection cause with a climbing `O` is promotion. A full-collection cause followed by an `O` that stays high is the same leak signal with the cause named. The counters do not name the class. The next command is `jcmd 4120 GC.class_histogram` or `jmap -histo:live 4120`.
+### 2.3 `jcmd` — The Unified Diagnostic Tool
 
----
+* **OpenJDK source**: `src/jdk.jcmd/share/classes/sun/tools/jcmd/JCmd.java`, dispatched in HotSpot via `attachListener.cpp` (`jcmd`) -> `diagnosticCommand.cpp` (`DCmd::parse_and_execute`).
+* **Interface (Attach API -> `DCmd`)**: Connects to `/tmp/.java_pid<pid>`, sends `"jcmd"` + subcommand, and executes the matching C++ `DCmd` subclass inside HotSpot. Because `jcmd` exposes the full Diagnostic Command framework, it covers threads, heap/GC, native memory, VM flags, and Flight Recorder in one consistent CLI:
 
-## 5. jhsdb
+| Area | Command | What It Does |
+|------|---------|--------------|
+| **Discovery** | `jcmd <pid> help` | Lists every diagnostic command supported by the target JVM |
+| **Threads** | `jcmd <pid> Thread.print -l` | Full thread dump with lock info and deadlock detection (replaces `jstack -l`) |
+| **Heap & GC** | `jcmd <pid> GC.heap_info` | Reserved, committed, and used bytes per generation (includes unreachable garbage) |
+| **Heap & GC** | `jcmd <pid> GC.class_histogram` | Instance count and shallow bytes per class (runs Full GC first; `-all=true` skips GC) |
+| **Heap & GC** | `jcmd <pid> GC.heap_dump -gz=1 <file>` | Gzipped HPROF dump of live objects (`-all=true` skips Full GC; `-parallel=<n>` sets writer threads) |
+| **Heap & GC** | `jcmd <pid> GC.finalizer_info` | Unreachable instances still held alive by the finalizer queue (`GC.run_finalization` drains it) |
+| **Native Memory** | `jcmd <pid> VM.native_memory summary` | Native Memory Tracking (NMT) breakdown—Heap, Metaspace (`Class`), Threads, Code Cache, `Internal`/Direct Buffers (requires `-XX:NativeMemoryTracking=summary` or `detail`; use `baseline` + `summary.diff` to spot native RSS leaks) |
+| **Metaspace** | `jcmd <pid> VM.metaspace basic` | Metaspace usage without a safepoint (`VM.classloader_stats` splits usage by classloader) |
+| **VM Config** | `jcmd <pid> VM.flags` / `VM.system_properties` | Effective JVM flags (`-all` includes defaults) and Java system properties |
+| **Profiling** | `jcmd <pid> JFR.start duration=60s filename=/tmp/rec.jfr` | Low-overhead (~1%) Java Flight Recorder capture of CPU, allocations, locks, and GC pauses |
 
-`jhsdb jmap --pid <pid>` attaches with the serviceability agent. On Linux the agent calls `ptrace(PTRACE_ATTACH)`, which stops the process, and then reads its memory from outside the VM. The histogram and the dump include the objects present at that stop, including unreachable ones. `--heap` prints the heap summary.
+### 2.4 `jstack` — Thread Dumps & Lock Analysis
 
-| Command | What it prints |
+* **OpenJDK source**: `src/jdk.jcmd/share/classes/sun/tools/jstack/JStack.java`, handled in HotSpot by `attachListener.cpp` (`"threaddump"` -> `thread_dump` -> `VM_PrintThreads` & `VM_FindDeadlocks`).
+* **Interface (Attach API -> `threaddump`)**: Sends the `"threaddump"` attach operation over `/tmp/.java_pid<pid>`. HotSpot pauses briefly at a safepoint, walks all Java threads, detects monitor/synchronizer deadlocks, and streams back each thread's state (`RUNNABLE`, `BLOCKED`, `WAITING`, `TIMED_WAITING`), OS native thread ID (`nid`), stack frames, and held/awaited locks.
+
+| Command | What It Prints |
 |---------|----------------|
-| `jhsdb jmap --heap --pid <pid>` | Heap summary of the live process. |
-| `jhsdb jmap --histo --pid <pid>` | Class histogram of the live process. |
-| `jhsdb jmap --binaryheap --dumpfile <file> --pid <pid>` | HPROF of the live process. `--gz <level>` (1 through 9) compresses it. |
-| `jhsdb jmap --finalizerinfo --pid <pid>` | Instances awaiting finalization. |
+| `jstack <pid>` | Stack trace, state, and OS native thread ID (`nid`) of every Java thread |
+| `jstack -l <pid>` | Same dump plus `java.util.concurrent` ownable synchronizers (`ReentrantLock`, `Semaphore`) |
+| `jstack -e <pid>` | Extended thread info (allocated bytes, elapsed CPU time) |
 
-### Inspecting a leak
+**Pinpointing a high-CPU thread:** Find the busiest thread via `top -H -p 4120` (e.g., TID `4185`), convert it to hex (`printf '%x\n' 4185` -> `0x1059`), and search for `nid=0x1059` in `jstack -l 4120` to identify the exact Java stack burning CPU.
 
-`jcmd` and `jmap` need the VM to reach a safepoint. A process that is alive but stuck, so `jcmd 4120 GC.class_histogram` does not return, can still be read from outside. The agent stops it for the read.
+### 2.5 `jmap` — Heap Histograms & HPROF Dumps
 
-```text
-jhsdb jmap --histo --pid 4120
-```
+* **OpenJDK source**: `src/jdk.jcmd/share/classes/sun/tools/jmap/JMap.java`, handled in HotSpot by `attachListener.cpp` (`"inspectheap"` -> `heap_inspection`, `"dumpheap"` -> `dump_heap`).
+* **Interface (Attach API -> `inspectheap` / `dumpheap`)**: Sends legacy `"inspectheap"` or `"dumpheap"` operations over `/tmp/.java_pid<pid>` (triggering the same safepoint heap walk/dump inside HotSpot as `jcmd`), while `-finalizerinfo` and `-clstats` directly forward to `"jcmd"` (`GC.finalizer_info` and `VM.classloader_stats`). Unlike `jcmd`, `jmap` defaults to `all` (keeping unreachable garbage) unless `:live` is specified.
 
-```text
- num     #instances         #bytes  class name (module)
--------------------------------------------------------
-   1:        800000       96000000  [B (java.base@22)
-   2:        800000       25600000  com.example.Session
-```
+| Command | What It Prints |
+|---------|----------------|
+| `jmap -histo <pid>` | Class histogram including unreachable objects (`all` is the default) |
+| `jmap -histo:live,file=<file> <pid>` | Class histogram after a Full GC, written to `<file>` |
+| `jmap -dump:live,format=b,gz=1,file=<file> <pid>` | Gzipped HPROF heap dump of reachable objects after a Full GC |
+| `jmap -finalizerinfo <pid>` | Instances waiting for finalization (forwards to `GC.finalizer_info`) |
+| `jmap -clstats <pid>` | Classloader statistics (forwards to `VM.classloader_stats`) |
 
-This histogram was taken without a full collection, so unreachable objects are included. A class that also dominated the last successful `jstat` interval, where `O` survived a full GC, is still the candidate. Write the graph while the process is stopped:
+> **Shallow size vs. retained size:** Histograms (`jmap -histo:live` or `jcmd GC.class_histogram`) report **shallow size**—each object's own header and fields—so `[B` (`byte[]`) and the `Session` object referencing it appear on separate rows. To find *what retains* them (the **dominator tree** and **retained size**), capture an HPROF dump and analyze it in Eclipse MAT or VisualVM.
 
-```text
-jhsdb jmap --binaryheap --dumpfile /tmp/heap.hprof --pid 4120
-```
+### 2.6 `jinfo` — Runtime Flags & System Properties
 
-The viewer again names `com.example.SessionCache` as the dominator of the `Session` instances and their arrays. `jhsdb jmap --heap --pid 4120` is the heap summary for the same stop: a large old generation matches the `O` column `jstat` was climbing. `jhsdb jmap --finalizerinfo --pid 4120` is the queue reading when the question is objects waiting on `finalize`. Detach returns the process to execution.
+* **OpenJDK source**: `src/jdk.jcmd/share/classes/sun/tools/jinfo/JInfo.java`, handled in HotSpot by `attachListener.cpp` (`"printflag"` -> `print_flag`, `"setflag"` -> `set_flag`) and `jcmd` (`VM.flags`, `VM.system_properties`).
+* **Interface (Attach API -> `printflag` / `setflag`)**: Queries or updates JVM flags over `/tmp/.java_pid<pid>` with **no safepoint**. Flags marked `manageable` in HotSpot (such as `HeapDumpOnOutOfMemoryError`, `HeapDumpPath`, or `PrintGCDetails`) can be toggled **live without restarting the service**.
 
----
+| Command | What It Does |
+|---------|--------------|
+| `jinfo -flags <pid>` | Prints effective JVM flags |
+| `jinfo -sysprops <pid>` | Prints Java system properties (`System.getProperties()`) |
+| `jinfo -flag <name> <pid>` | Prints the current value of one specific JVM flag (e.g., `MaxHeapSize`) |
+| `jinfo -flag +HeapDumpOnOutOfMemoryError <pid>` | Enables a manageable flag on a live JVM (`-` disables, `=value` sets a value) |
 
-## 6. Memory that is not the Java heap
+### 2.7 `jhsdb` — Out-of-Process Inspection (Hung JVMs & Core Dumps)
 
-`GC.heap_info` never reports Metaspace, thread stacks, the code cache, or direct `ByteBuffer` storage. Those are native allocations. `VM.native_memory` is the summary, and it is present only when the process was started with `-XX:NativeMemoryTracking=summary` (or `detail`).
+* **OpenJDK source**: `src/jdk.hotspot.agent/share/classes/sun/jvm/hotspot/SALauncher.java` + `src/jdk.hotspot.agent/linux/native/libsaproc/ps_proc.c`, reading HotSpot's `gHotSpotVMStructs` (`src/hotspot/share/runtime/vmStructs.cpp`).
+* **Interface (Serviceability Agent / `ptrace`)**: Attaches from outside the JVM via `ptrace(PTRACE_ATTACH)`, pauses the OS process, reads `/proc/<pid>/mem`, and decodes HotSpot structs externally. Use `jhsdb` when a JVM is **hung and cannot reach a safepoint** (so `jcmd`/`jstack`/`jmap` block indefinitely) or for post-mortem analysis of a **core dump** (`--exe <java> --core <core>`). Heap dumps taken this way include unreachable objects since no GC runs.
 
-```text
-jcmd <pid> VM.native_memory summary
-jcmd <pid> VM.native_memory detail
-jcmd <pid> VM.native_memory summary scale=MB
-jcmd <pid> VM.native_memory baseline
-jcmd <pid> VM.native_memory summary.diff
-jcmd <pid> VM.metaspace
-jcmd <pid> VM.metaspace basic
-jcmd <pid> VM.classloader_stats
-jmap -clstats <pid>
-jhsdb jmap --clstats --pid <pid>
-jstat -gcmetacapacity <pid>
-```
-
-The `Java Heap` line should match the committed size from `GC.heap_info`. `Class` is Metaspace. `Thread` is stacks. `Code` is the code cache. `Internal` includes direct buffers. A process whose RSS grows while `GC.heap_info` stays flat is growing one of those other lines, not the Java heap. `VM.metaspace` and `jstat -gcmetacapacity` are the Metaspace sizes; `VM.classloader_stats` splits those chunks by loader. `basic` prints the metaspace summary without a safepoint. `detail` needs the process started with `-XX:NativeMemoryTracking=detail`. `baseline` stores the current numbers, and `summary.diff` prints the change since that store.
+| Command | Scope | What It Does |
+|---------|-------|--------------|
+| `jhsdb jstack --pid <pid>` | Threads | Java thread dump (add `--mixed` for C/C++ native frames) |
+| `jhsdb jmap --heap --pid <pid>` | Heap | Heap configuration and per-generation occupancy summary |
+| `jhsdb jmap --histo --pid <pid>` | Heap | Class histogram at the frozen point (includes unreachable objects) |
+| `jhsdb jmap --binaryheap --dumpfile <file> --pid <pid>` | Heap | HPROF heap dump (`--gz <1..9>` compresses) |
+| `jhsdb jmap --clstats --pid <pid>` | Metaspace | Classloader statistics |
+| `jhsdb jinfo --pid <pid>` | Config | JVM flags and system properties |
 
 ---
 
-## 7. References
+## 3. Practical Playbook: Choosing the Right Workflow
 
-- [jcmd](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jcmd.html)
-- [jmap](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jmap.html)
+### 1. Suspected Java Heap Leak
+
+```text
+1. jps -lvm                                          # Find PID (e.g., 4120) and heap flags
+2. jstat -gcutil 4120 5000 6                         # Confirm Old % climbs and survives Full GC
+3. jcmd 4120 GC.class_histogram                      # Baseline live class counts (after Full GC)
+   ... wait for traffic ...
+4. jcmd 4120 GC.class_histogram                      # Compare: classes that doubled are leaking
+5. jcmd 4120 GC.finalizer_info                       # Rule out finalizer-queue retention
+6. jcmd 4120 GC.heap_dump -gz=1 /tmp/heap.hprof.gz   # Open in MAT to find the dominator (e.g., SessionCache)
+```
+
+### 2. Process RSS Growing While Java Heap Is Flat (Native Memory Leak)
+
+`GC.heap_info` only measures the Java heap—not Metaspace, thread stacks, code cache, or direct `ByteBuffer`s. Start the JVM with `-XX:NativeMemoryTracking=summary` (or `detail`), then diff native categories:
+
+```text
+1. jcmd 4120 VM.native_memory baseline               # Record baseline
+   ... wait for RSS growth ...
+2. jcmd 4120 VM.native_memory summary.diff scale=MB  # Spot growing category (Class / Thread / Code / Internal)
+3. jcmd 4120 VM.metaspace basic                      # Check Metaspace without a safepoint
+4. jcmd 4120 VM.classloader_stats                    # Pinpoint leaking classloaders
+```
+
+### 3. High CPU, Latency Spikes, or Deadlocks
+
+```text
+1. top -H -p 4120                                    # Identify hot OS thread TID -> hex nid
+2. jstack -l 4120                                    # Match nid=0x... or inspect deadlock report
+3. jcmd 4120 JFR.start duration=60s filename=/tmp/cpu.jfr  # Continuous low-overhead CPU/lock profile
+```
+
+### 4. Hung JVM (Safepoint Never Returns) or Core Dump
+
+```text
+1. jhsdb jstack --mixed --pid 4120                   # Inspect Java + native stacks without needing a safepoint
+2. jhsdb jmap --binaryheap --dumpfile /tmp/heap.hprof --pid 4120
+3. jhsdb jstack --exe /path/to/java --core /path/to/core   # Post-mortem analysis of a crashed JVM
+```
+
+---
+
+## 4. References
+
+- [jps](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jps.html)
 - [jstat](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jstat.html)
+- [jcmd](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jcmd.html)
+- [jstack](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jstack.html)
+- [jmap](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jmap.html)
+- [jinfo](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jinfo.html)
 - [jhsdb](https://docs.oracle.com/en/java/javase/22/docs/specs/man/jhsdb.html)
 - [Native Memory Tracking](https://docs.oracle.com/en/java/javase/22/vm/native-memory-tracking.html)
