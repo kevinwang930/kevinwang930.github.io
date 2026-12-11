@@ -337,13 +337,54 @@ Metadata *-- MetadataSnapshot
 
 # 3. Storage
 
-In Kafka 4.4, the storage engine (`UnifiedLog`, `LocalLog`, `LogSegment`, `OffsetIndex`, `TimeIndex`) and purgatory (`DelayedOperationPurgatory`, `DelayedProduce`, `TimingWheel`) have been migrated to Java (`storage/`, `server/`, `server-common/`), while `ReplicaManager`, `Partition`, `DelayedFetch`, and `ReplicaFetcherThread` remain in `core/`.
+Kafka treats the filesystem as a first-class, high-throughput storage layer rather than a slow fallback, relying on four core design principles:
 
-## 3.1 Storage Engine (Log Segments & Sparse Indexes)
+* **Append-only sequential I/O**: Every partition is stored as an ordered, append-only commit log split into immutable **segments** plus one append-only active segment at the tail—turning all writes into sequential appends and allowing O(1) retention cleanup by simply deleting old segment files.
+* **OS Page Cache over JVM heap**: Kafka avoids caching message data inside the JVM (eliminating GC overhead and keeping cache warm across broker restarts). Writes land in the Linux **OS page cache** and are flushed asynchronously in the background, while durability comes from in-sync replication across brokers rather than per-message `fsync`.
+* **Sparse indexes & zero-copy transfer**: Compact memory-mapped sparse indexes map offsets and timestamps to physical file positions, and because the on-disk batch layout matches the network wire format, reads stream directly from the OS page cache to the socket via `sendfile` without copying bytes into user space.
+* **Local + optional Tiered Storage**: Recent hot segments live on local disks for low-latency tail reads, while older closed segments can optionally be offloaded to remote object storage without changing how clients consume by offset.
 
-Kafka achieves high disk throughput by turning random I/O into **append-only sequential writes** and delegating caching to the **OS page cache** rather than the JVM heap.
+## 3.1 Local Storage Structure (Directories, Segments & Indexes)
 
-Each partition replica maps to a `UnifiedLog` managing a `LocalLog` whose `LogSegments` (`ConcurrentSkipListMap<Long, LogSegment>`) stores segments sorted by their `baseOffset`. Only the highest-offset **active segment** accepts writes; when it reaches `segment.bytes` (default 1 GiB) or `segment.ms`, `UnifiedLog.maybeRoll()` rolls a new segment.
+Rather than storing a partition as one giant ever-growing file, Kafka splits every partition log into a sequence of fixed-size **Log Segments**—immutable **inactive segments** followed by a single append-only **active segment** at the tail:
+
+![Kafka Partition Log Segments](images/log-segments.jpg)
+
+### On-Disk Directory Layout (`log.dirs`)
+
+On a broker's local disk, each `log.dirs` root holds broker-wide offset checkpoints alongside one subdirectory per partition replica named `<topic>-<partition>` (corresponding to one `UnifiedLog` instance):
+
+```text
+/var/lib/kafka/data/                          # log.dirs root
+├── meta.properties                           # cluster.id, node.id, directory.id
+├── replication-offset-checkpoint             # per-partition High Watermark (HW)
+├── recovery-point-offset-checkpoint          # per-partition last flushed offset
+├── log-start-offset-checkpoint               # per-partition earliest available offset
+├── cleaner-offset-checkpoint                 # log compaction progress
+└── orders-0/                                 # <topic>-<partition> (one UnifiedLog)
+    ├── partition.metadata                    # binds directory to topic UUID (KIP-516)
+    ├── leader-epoch-checkpoint               # (leaderEpoch -> startOffset) map for truncation
+    ├── 00000000000000000000.log              # Inactive Segment 1: offsets 0..99,999
+    ├── 00000000000000000000.index            # Sparse offset index (8 B/entry, mmap)
+    ├── 00000000000000000000.timeindex        # Sparse timestamp index (12 B/entry, mmap)
+    ├── 00000000000000000000.txnindex         # Aborted txn ranges (created only if needed)
+    ├── 00000000000000100000.log              # Inactive Segment 2: offsets 100,000..199,999
+    ├── 00000000000000100000.index
+    ├── 00000000000000100000.timeindex
+    ├── 00000000000000100000.snapshot         # ProducerStateManager snapshot at segment roll
+    ├── 00000000000000200000.log              # Active Segment 3: offsets 200,000.. (Next Write / LEO)
+    ├── 00000000000000200000.index
+    └── 00000000000000200000.timeindex
+```
+
+### Active vs. Inactive Segments & Segment Rolling
+
+* **20-digit `baseOffset` naming**: Every segment's files are prefixed with the 20-digit zero-padded offset of its first record (e.g., `00000000000000100000.log` starts at offset `100,000`). In memory, `LocalLog` indexes all segments in a `ConcurrentSkipListMap<Long, LogSegment>` keyed by `baseOffset`, so locating the segment for any offset is an O(log S) `floorEntry` lookup.
+* **Only the active segment accepts writes**: All appends go sequentially to the tail (`Next Write / LEO`) of the highest-offset segment, while older inactive segments are strictly read-only.
+* **Rolling (`UnifiedLog.maybeRoll`)**: Kafka rolls a new active segment when the current one hits `segment.bytes` (default **1 GiB**), exceeds `segment.ms` (default **7 days**), or its `.index`/`.timeindex` reaches `segment.index.bytes` (default **10 MiB**). On roll, the old segment's pre-allocated index files are trimmed to their exact used size, and a `.snapshot` file persists `ProducerStateManager` state so broker restart does not have to replay older segments.
+* **O(1) retention & safe compaction**: Because old segments are immutable files, time/size retention (`retention.ms` / `retention.bytes`) simply renames expired segments to `.deleted` and unlinks them in O(1) without touching active writes. Similarly, log compaction (`cleanup.policy=compact`) rewrites only inactive segments into `.cleaned` → `.swap` files before atomically swapping them in.
+
+### Core Storage Classes & Per-Partition Files
 
 ```plantuml
 @startuml
@@ -386,16 +427,17 @@ LocalLog *-- "1..*" LogSegment : ConcurrentSkipListMap<baseOffset, LogSegment>
 @enduml
 ```
 
-Every `LogSegment` consists of four files named after its 20-digit `baseOffset` (e.g., `00000000000000000000.*`):
-
 | File | Class | On-Disk Layout & Purpose |
 |---|---|---|
 | `.log` | `FileRecords` | Sequential `RecordBatch` frames written via `FileChannel` directly into OS page cache. |
 | `.index` | `OffsetIndex` | Memory-mapped (`MappedByteBuffer`) **sparse** index: 8 bytes/entry (`4B relativeOffset` + `4B physicalPosition`), appended once every `index.interval.bytes` (default 4 KiB). |
 | `.timeindex` | `TimeIndex` | Memory-mapped sparse index: 12 bytes/entry (`8B timestamp` + `4B relativeOffset`), used for timestamp-based offset lookup and retention. |
 | `.txnindex` | `TransactionIndex` | Records aborted transaction ranges (`firstOffset`, `lastOffset`, `producerId`) so `READ_COMMITTED` consumers can filter out aborted batches. |
+| `.snapshot` | `ProducerStateManager` | Persists active `(producerId, epoch, lastSequence)` state at segment roll boundaries for fast idempotent/transactional recovery. |
+| `leader-epoch-checkpoint` | `LeaderEpochFileCache` | Maps `(leaderEpoch -> startOffset)` so followers can detect and truncate divergent logs after leader failover. |
+| `partition.metadata` | `PartitionMetadataFile` | Stores the topic's immutable UUID (`KIP-516`) so recreated topics with the same name never collide on disk. |
 
-Because indexes are sparse and store 4-byte relative offsets (`offset - baseOffset`), a 1 GiB log segment typically needs only a few megabytes of index data, keeping the hot tail pinned in OS memory.
+Because `.index` stores 4-byte **relative offsets** (`offset - baseOffset`) sparsely every 4 KiB rather than indexing every single message, a 1 GiB `.log` segment typically needs only a few megabytes of index data—keeping the hot tail pinned in OS page cache.
 
 ## 3.2 Write Path (Deep Dive)
 
