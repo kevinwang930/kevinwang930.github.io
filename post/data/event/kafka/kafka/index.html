@@ -1,79 +1,190 @@
-<!doctype html><html lang=en-US><head><script type=application/ld+json>{"@context":"http://schema.org","@type":"Website","@id":"https:\/\/kevinwang930.github.io\/","author":{"@type":"Person","name":"Kevin Wang","image":"https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"},"name":"Kevin wang\u0027s blog","description":"\u003cp\u003eKafka is an open-source distributed event streaming platform\u003c\/p\u003e","url":"https:\/\/kevinwang930.github.io\/post\/data\/event\/kafka\/kafka\/","keywords":"[event, kafka]"}</script><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=generator content="Hugo 0.172.0 with theme Tranquilpeak 0.5.3-BETA"><meta name=author content="Kevin Wang"><meta name=keywords content="event,kafka"><meta name=description content="Kafka is an open-source distributed event streaming platform"><meta property="og:description" content="Kafka is an open-source distributed event streaming platform"><meta property="og:type" content="article"><meta property="og:title" content="kafka introduction"><meta name=twitter:title content="kafka introduction"><meta property="og:url" content="https://kevinwang930.github.io/post/data/event/kafka/kafka/"><meta property="twitter:url" content="https://kevinwang930.github.io/post/data/event/kafka/kafka/"><meta property="og:site_name" content="Kevin wang's blog"><meta property="og:description" content="Kafka is an open-source distributed event streaming platform"><meta name=twitter:description content="Kafka is an open-source distributed event streaming platform"><meta property="og:locale" content="en"><meta property="article:published_time" content="2024-06-27T19:16:55"><meta property="article:modified_time" content="2024-06-27T19:16:55"><meta property="article:section" content="event"><meta property="article:section" content="kafka"><meta property="article:tag" content="event"><meta property="article:tag" content="kafka"><meta name=twitter:card content="summary"><meta name=twitter:site content="@kevinwang930"><meta name=twitter:creator content="@kevinwang930"><meta property="og:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><meta property="twitter:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><title>kafka introduction</title><link rel=icon href=https://kevinwang930.github.io/favicon.png><link rel=canonical href=https://kevinwang930.github.io/post/data/event/kafka/kafka/><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css integrity="sha512-iBBXm8fW90+nuLcSKlbmrPcLa0OT92xO1BIsZ+ywDWZCvqsWgccV3gFoRBv0z+8dLJgyAHIhR35VZc2oM/gI1w==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css integrity="sha512-H9jrZiiopUdsLpg94A333EfumgUBpO9MdbxStdeITo+KEIMaNfHNvwyjjDJb+ERPaRS6DpyRlKbvPUasNItRyw==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://kevinwang930.github.io/css/style-h6ccsoet3mzkbb0wngshlfbaweimexgqcxj0h5hu4h82olsdzz6wmqdkajm.min.css><link rel=stylesheet href="https://kevinwang930.github.io/css/custom.css?v=1796946711"></head><body><div id=blog><style>:root{--sidebar-width:0px;--main-content-width:100%}@media only screen and (min-width:768px){:root{--sidebar-width:0px;--main-content-width:720px}}@media only screen and (min-width:1024px){:root{--sidebar-width:0px;--main-content-width:800px}}@media only screen and (min-width:1280px){:root{--sidebar-width:0px;--main-content-width:900px}}body,#main{background-color:#f8fafc!important}.main-content-wrap{max-width:1400px!important;width:100%!important;padding-left:24px!important;padding-right:24px!important;margin:0 auto!important;box-sizing:border-box!important}.codeblock .code pre,figure.highlight .code pre{max-width:min(calc(var(--main-content-width) - 50px),calc(100vw - 90px))!important}.modal{max-width:var(--main-content-width)!important}.post-header-cover .post-header .post-title,.post-header-cover .post-header .post-meta{max-width:var(--main-content-width)!important}#sidebar{display:none!important}#main{width:100%!important;float:none!important;margin-left:0!important;padding-left:0!important;transform:none!important}body{padding-top:60px!important}#header{display:block!important;left:0!important;width:100%!important;transform:none!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-bottom:1px solid rgba(226,232,240,.8)!important;box-shadow:0 4px 20px rgba(0,0,0,2%)!important;z-index:1000!important;height:60px!important}#bottom-bar,.post-bottom-bar{margin-left:0!important;left:0!important;width:100%!important;transform:none!important}.header-container{max-width:1400px!important;margin:0 auto!important;padding-left:24px!important;padding-right:24px!important;display:flex;justify-content:space-between;align-items:center;height:100%;position:relative;box-sizing:border-box}.header-title{text-align:left!important;line-height:60px!important;float:none!important;margin:0!important}.header-title-link{font-size:20px!important;font-weight:700!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;text-decoration:none!important}.header-nav{display:flex;margin-left:auto;margin-right:40px}.header-nav-list{display:flex;list-style:none;margin:0;padding:0;gap:30px}.header-nav-item{margin:0}.header-nav-link{color:#475569!important;font-size:14px!important;font-weight:600!important;line-height:60px!important;display:inline-block;text-transform:uppercase;letter-spacing:.5px;transition:color .2s;text-decoration:none;position:relative}.header-nav-link::after{content:'';position:absolute;width:100%;transform:scaleX(0);height:2px;bottom:14px;left:0;background:linear-gradient(90deg,#4f46e5,#7c3aed)!important;transform-origin:bottom right;transition:transform .3s cubic-bezier(.4,0,.2,1)}.header-nav-link:hover::after{transform:scaleX(1);transform-origin:bottom left}.header-nav-link:hover{color:#1e293b!important;text-decoration:none}.header-right-picture{display:flex;align-items:center}.header-picture{width:36px!important;height:36px!important;border-radius:50%!important;border:2px solid #e0e7ff!important;transition:border-color .2s!important}.header-picture:hover{border-color:#4f46e5!important}.about-page-container{max-width:480px!important;margin:60px auto!important;text-align:center!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:24px!important;padding:48px!important;box-shadow:0 10px 30px -10px rgba(148,163,184,.12),0 1px 3px rgba(0,0,0,5%)!important;transition:transform .3s ease,box-shadow .3s ease!important;box-sizing:border-box!important}.about-page-container:hover{transform:translateY(-5px)!important;box-shadow:0 20px 40px -15px rgba(79,70,229,.15)!important;border-color:rgba(79,70,229,.3)!important}.about-profile-picture{width:120px!important;height:120px!important;border-radius:50%!important;object-fit:cover!important;border:4px solid #e0e7ff!important;box-shadow:0 4px 10px rgba(79,70,229,.1)!important;margin-bottom:20px!important}.about-profile-name{font-size:26px!important;font-weight:800!important;margin-bottom:32px!important;color:#1e293b!important}.about-contact-links{display:flex!important;flex-direction:column!important;gap:16px!important;align-items:stretch!important}.about-contact-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:14px 20px!important;border-radius:12px!important;font-size:15px!important;font-weight:600!important;text-decoration:none!important;transition:all .2s ease-in-out!important;box-sizing:border-box!important}.btn-email{background:#f1f5f9!important;color:#475569!important;border:1px solid #e2e8f0!important}.btn-email:hover{background:#e2e8f0!important;color:#1e293b!important}.btn-github{background:#0f172a!important;color:#fff!important}.btn-github:hover{background:#1e293b!important;box-shadow:0 4px 12px rgba(15,23,42,.2)!important}.blog-layout-container{display:flex!important;flex-direction:row!important;gap:32px!important;align-items:flex-start!important;width:100%!important;margin-top:40px!important;margin-bottom:40px!important}.post-list-column{display:flex!important;flex-direction:column!important;gap:16px!important;flex:1!important;min-width:0!important}.postShorten-card{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:12px!important;padding:0!important;margin-bottom:0!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%),0 2px 8px -1px rgba(148,163,184,3%)!important;transition:transform .3s cubic-bezier(.4,0,.2,1),box-shadow .3s cubic-bezier(.4,0,.2,1),border-color .3s!important;box-sizing:border-box!important;width:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}.postShorten-card:hover{transform:translateY(-3px)!important;box-shadow:0 16px 20px -5px rgba(148,163,184,.1),0 8px 8px -5px rgba(148,163,184,4%)!important;border-color:rgba(79,70,229,.4)!important}@media only screen and (min-width:768px){.postShorten-card.has-thumbnail{flex-direction:row!important;align-items:stretch!important}.postShorten-card-image-wrap{width:240px!important;flex-shrink:0!important;height:auto!important;border-bottom:none!important;border-right:1px solid rgba(226,232,240,.5)!important}}.postShorten-card-image-wrap{width:100%;height:160px;overflow:hidden!important;position:relative!important;background:#f1f5f9!important;border-bottom:1px solid rgba(226,232,240,.5)!important}.postShorten-card-image{width:100%!important;height:100%!important;object-fit:cover!important;transition:transform .5s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-image{transform:scale(1.04)!important}.postShorten-card-content{padding:14px 18px!important;display:flex!important;flex-direction:column!important;flex-grow:1!important;justify-content:space-between!important}.postShorten-card-top{display:flex!important;flex-direction:column!important}.postShorten-card-categories{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin-bottom:4px!important}.postShorten-card-category-tag{font-size:10px!important;font-weight:700!important;color:#4f46e5!important;background:#e0e7ff!important;padding:4px 10px!important;line-height:1.25!important;border-radius:9999px!important;text-transform:uppercase!important;letter-spacing:.5px!important;text-decoration:none!important;transition:background-color .15s,color .15s!important}.postShorten-card-category-tag:hover{background:#c7d2fe!important;color:#3730a3!important;text-decoration:none!important}.postShorten-card-title{font-size:22px!important;font-weight:850!important;margin:0 0 2px!important;line-height:1.3!important}.postShorten-card-title a{color:#1e293b!important;text-decoration:none!important;transition:color .15s!important}.postShorten-card-title a:hover{color:#4f46e5!important;text-decoration:none!important}.postShorten-card-meta{display:flex!important;align-items:center!important;gap:12px!important;font-size:11px!important;color:#94a3b8!important;margin-bottom:5px!important}.postShorten-card-meta i{color:#94a3b8!important}.postShorten-card-date,.postShorten-card-readingtime{display:flex!important;align-items:center!important;gap:5px!important}.postShorten-card-excerpt{font-size:13px!important;color:#64748b!important;line-height:1.45!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;text-overflow:ellipsis!important}.postShorten-card-excerpt p{margin:0!important;padding:0!important;line-height:1.45!important}.postShorten-card-bottom{display:flex!important;flex-direction:column!important;margin-top:6px!important;border-top:1px solid #f1f5f9!important;padding-top:6px!important}.postShorten-card-tags-action{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important}.postShorten-card-tags{display:flex!important;flex-wrap:wrap!important;gap:6px!important}.postShorten-card-tag{font-size:10px!important;font-weight:550!important;color:#64748b!important;background:#f1f5f9!important;padding:4px 10px!important;line-height:1.25!important;border-radius:4px!important;text-decoration:none!important;transition:all .15s!important}.postShorten-card-tag:hover{color:#4f46e5!important;background:#e0e7ff!important;text-decoration:none!important}.postShorten-card-readmore{font-size:12px!important;font-weight:600!important;color:#4f46e5!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;gap:6px!important;transition:color .15s!important}.postShorten-card-readmore i{transition:transform .2s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-readmore i{transform:translateX(4px)!important}.postShorten-card-readmore:hover{color:#3730a3!important;text-decoration:none!important}.pagination-bar{width:100%!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:16px 24px!important;box-shadow:0 4px 20px -2px rgba(148,163,184,5%)!important;box-sizing:border-box!important;display:flex!important;justify-content:center!important}.pagination{margin:0!important;padding:0!important;display:flex!important;align-items:center!important;gap:15px!important;list-style:none!important}.pagination li{display:inline-block!important;margin:0!important}.pagination-number{font-size:13px!important;color:#64748b!important;font-weight:600!important}.sidebar-right{width:280px!important;flex-shrink:0!important;position:sticky!important;top:90px!important}.sidebar-right-widget{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:24px!important;margin-bottom:24px!important;width:100%!important;box-sizing:border-box!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%)!important;transition:transform .3s ease,box-shadow .3s ease!important}.sidebar-right-widget:hover{transform:translateY(-3px)!important;box-shadow:0 12px 25px -5px rgba(148,163,184,.1)!important}.widget-title{font-size:13px!important;font-weight:800!important;color:#1e293b!important;text-transform:uppercase;letter-spacing:1px!important;margin-top:0;margin-bottom:20px!important;border-bottom:none!important;padding-bottom:0!important;border-left:3px solid #4f46e5!important;padding-left:10px!important;line-height:1.2!important}.widget-list{list-style:none;padding:0;margin:0}.widget-list-item{margin-bottom:12px!important;font-size:13px}.widget-list-item:last-child{margin-bottom:0}.widget-link{display:flex;justify-content:space-between;align-items:center;color:#475569!important;text-decoration:none;transition:all .25s ease!important;font-weight:550!important}.widget-link:hover{color:#4f46e5!important;transform:translateX(3px)!important;text-decoration:none}.widget-link.active{color:#4f46e5!important;font-weight:700!important;padding-left:6px!important;border-left:2px solid #4f46e5!important}.widget-count{background:#f1f5f9!important;color:#64748b!important;font-size:10px!important;font-weight:700!important;padding:2px 8px!important;border-radius:20px!important;transition:all .25s ease!important}.widget-link:hover .widget-count,.widget-link.active .widget-count{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;color:#fff!important}.widget-tag-cloud{display:flex;flex-wrap:wrap;gap:8px!important}.widget-tag-item{font-size:11px!important;font-weight:600!important;color:#475569!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;padding:5px 12px!important;border-radius:20px!important;transition:all .3s cubic-bezier(.165,.84,.44,1)!important;text-decoration:none;display:inline-block}.widget-tag-item:hover,.widget-tag-item.active{color:#fff!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;border-color:transparent!important;text-decoration:none}.widget-tag-item:hover{transform:scale(1.05)!important;box-shadow:0 4px 15px rgba(79,70,229,.2)!important}.widget-tag-item.active{box-shadow:0 4px 12px rgba(79,70,229,.15)!important}@media only screen and (max-width:991px){.blog-layout-container{flex-direction:column!important;gap:32px!important}.sidebar-right{width:100%!important;position:static!important;margin-top:20px!important}}@media only screen and (max-width:767px){.header-container{flex-direction:column!important;height:auto!important;padding:12px!important}.header-nav{margin:10px 0 0!important;width:100%!important;justify-content:center!important}.header-nav-list{gap:20px!important}.header-nav-link{line-height:32px!important}.header-right-picture{position:static!important;margin-top:10px!important}body{padding-top:120px!important}#header{height:auto!important}.main-content-wrap{padding-left:16px!important;padding-right:16px!important}.postShorten-card{flex-direction:column!important}.postShorten-card-image-wrap{width:100%!important;height:150px!important;border-right:none!important;border-bottom:1px solid rgba(226,232,240,.5)!important}}</style><header id=header><i id=btn-open-sidebar style=display:none!important></i><div class=header-container><div class=header-title><a class=header-title-link href=https://kevinwang930.github.io/>Kevin wang's blog</a></div><nav class=header-nav><ul class=header-nav-list><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/>Home</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/categories>Categories</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/tags>Tags</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/archives>Archives</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/about/>About</a></li></ul></nav><a class=header-right-picture href=https://kevinwang930.github.io/about/ aria-label=About><img class=header-picture src=https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png alt=Author></a></div></header><nav id=sidebar style=display:none!important></nav><div id=main data-behavior class=hasCoverMetaIn><article class=post id=top><div class="post-header main-content-wrap text-left"><h1 class=post-title>kafka introduction</h1><div class="postShorten-meta post-meta"><time datetime=2024-06-27T19:16:55+08:00>June 27, 2024
+<!doctype html><html lang=en-US><head><script type=application/ld+json>{"@context":"http://schema.org","@type":"Website","@id":"https:\/\/kevinwang930.github.io\/","author":{"@type":"Person","name":"Kevin Wang","image":"https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"},"name":"Kevin wang\u0027s blog","description":"\u003cp\u003eApache Kafka is a distributed event streaming platform built around an append-only commit log. This post introduces Kafka\u0026rsquo;s cluster topology, then walks through the core implementation of \u003cstrong\u003eApache Kafka 4.4\u003c\/strong\u003e—covering the server and client network layers, the storage engine (segments, indexes, write\/read paths, purgatory, and zero-copy), and the Producer and Consumer clients.\u003c\/p\u003e","url":"https:\/\/kevinwang930.github.io\/post\/data\/event\/kafka\/kafka\/","keywords":"[event, kafka]"}</script><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=generator content="Hugo 0.172.0 with theme Tranquilpeak 0.5.3-BETA"><meta name=author content="Kevin Wang"><meta name=keywords content="event,kafka"><meta name=description content="Apache Kafka is a distributed event streaming platform built around an append-only commit log. This post introduces Kafka&rsquo;s cluster topology, then walks through the core implementation of Apache Kafka 4.4—covering the server and client network layers, the storage engine (segments, indexes, write/read paths, purgatory, and zero-copy), and the Producer and Consumer clients."><meta property="og:description" content="Apache Kafka is a distributed event streaming platform built around an append-only commit log. This post introduces Kafka&rsquo;s cluster topology, then walks through the core implementation of Apache Kafka 4.4—covering the server and client network layers, the storage engine (segments, indexes, write/read paths, purgatory, and zero-copy), and the Producer and Consumer clients."><meta property="og:type" content="article"><meta property="og:title" content="Apache Kafka Internals"><meta name=twitter:title content="Apache Kafka Internals"><meta property="og:url" content="https://kevinwang930.github.io/post/data/event/kafka/kafka/"><meta property="twitter:url" content="https://kevinwang930.github.io/post/data/event/kafka/kafka/"><meta property="og:site_name" content="Kevin wang's blog"><meta property="og:description" content="Apache Kafka is a distributed event streaming platform built around an append-only commit log. This post introduces Kafka&rsquo;s cluster topology, then walks through the core implementation of Apache Kafka 4.4—covering the server and client network layers, the storage engine (segments, indexes, write/read paths, purgatory, and zero-copy), and the Producer and Consumer clients."><meta name=twitter:description content="Apache Kafka is a distributed event streaming platform built around an append-only commit log. This post introduces Kafka&rsquo;s cluster topology, then walks through the core implementation of Apache Kafka 4.4—covering the server and client network layers, the storage engine (segments, indexes, write/read paths, purgatory, and zero-copy), and the Producer and Consumer clients."><meta property="og:locale" content="en"><meta property="article:published_time" content="2024-06-27T19:16:55"><meta property="article:modified_time" content="2024-06-27T19:16:55"><meta property="article:section" content="event"><meta property="article:section" content="kafka"><meta property="article:tag" content="event"><meta property="article:tag" content="kafka"><meta name=twitter:card content="summary"><meta name=twitter:site content="@kevinwang930"><meta name=twitter:creator content="@kevinwang930"><meta property="og:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><meta property="twitter:image" content="https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png"><title>Apache Kafka Internals</title><link rel=icon href=https://kevinwang930.github.io/favicon.png><link rel=canonical href=https://kevinwang930.github.io/post/data/event/kafka/kafka/><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css integrity="sha512-iBBXm8fW90+nuLcSKlbmrPcLa0OT92xO1BIsZ+ywDWZCvqsWgccV3gFoRBv0z+8dLJgyAHIhR35VZc2oM/gI1w==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css integrity="sha512-H9jrZiiopUdsLpg94A333EfumgUBpO9MdbxStdeITo+KEIMaNfHNvwyjjDJb+ERPaRS6DpyRlKbvPUasNItRyw==" crossorigin=anonymous referrerpolicy=no-referrer><link rel=stylesheet href=https://kevinwang930.github.io/css/style-h6ccsoet3mzkbb0wngshlfbaweimexgqcxj0h5hu4h82olsdzz6wmqdkajm.min.css><link rel=stylesheet href="https://kevinwang930.github.io/css/custom.css?v=1796961219"></head><body><div id=blog><style>:root{--sidebar-width:0px;--main-content-width:100%}@media only screen and (min-width:768px){:root{--sidebar-width:0px;--main-content-width:720px}}@media only screen and (min-width:1024px){:root{--sidebar-width:0px;--main-content-width:800px}}@media only screen and (min-width:1280px){:root{--sidebar-width:0px;--main-content-width:900px}}body,#main{background-color:#f8fafc!important}.main-content-wrap{max-width:1400px!important;width:100%!important;padding-left:24px!important;padding-right:24px!important;margin:0 auto!important;box-sizing:border-box!important}.codeblock .code pre,figure.highlight .code pre{max-width:min(calc(var(--main-content-width) - 50px),calc(100vw - 90px))!important}.modal{max-width:var(--main-content-width)!important}.post-header-cover .post-header .post-title,.post-header-cover .post-header .post-meta{max-width:var(--main-content-width)!important}#sidebar{display:none!important}#main{width:100%!important;float:none!important;margin-left:0!important;padding-left:0!important;transform:none!important}body{padding-top:60px!important}#header{display:block!important;left:0!important;width:100%!important;transform:none!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-bottom:1px solid rgba(226,232,240,.8)!important;box-shadow:0 4px 20px rgba(0,0,0,2%)!important;z-index:1000!important;height:60px!important}#bottom-bar,.post-bottom-bar{margin-left:0!important;left:0!important;width:100%!important;transform:none!important}.header-container{max-width:1400px!important;margin:0 auto!important;padding-left:24px!important;padding-right:24px!important;display:flex;justify-content:space-between;align-items:center;height:100%;position:relative;box-sizing:border-box}.header-title{text-align:left!important;line-height:60px!important;float:none!important;margin:0!important}.header-title-link{font-size:20px!important;font-weight:700!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;text-decoration:none!important}.header-nav{display:flex;margin-left:auto;margin-right:40px}.header-nav-list{display:flex;list-style:none;margin:0;padding:0;gap:30px}.header-nav-item{margin:0}.header-nav-link{color:#475569!important;font-size:14px!important;font-weight:600!important;line-height:60px!important;display:inline-block;text-transform:uppercase;letter-spacing:.5px;transition:color .2s;text-decoration:none;position:relative}.header-nav-link::after{content:'';position:absolute;width:100%;transform:scaleX(0);height:2px;bottom:14px;left:0;background:linear-gradient(90deg,#4f46e5,#7c3aed)!important;transform-origin:bottom right;transition:transform .3s cubic-bezier(.4,0,.2,1)}.header-nav-link:hover::after{transform:scaleX(1);transform-origin:bottom left}.header-nav-link:hover{color:#1e293b!important;text-decoration:none}.header-right-picture{display:flex;align-items:center}.header-picture{width:36px!important;height:36px!important;border-radius:50%!important;border:2px solid #e0e7ff!important;transition:border-color .2s!important}.header-picture:hover{border-color:#4f46e5!important}.about-page-container{max-width:480px!important;margin:60px auto!important;text-align:center!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:24px!important;padding:48px!important;box-shadow:0 10px 30px -10px rgba(148,163,184,.12),0 1px 3px rgba(0,0,0,5%)!important;transition:transform .3s ease,box-shadow .3s ease!important;box-sizing:border-box!important}.about-page-container:hover{transform:translateY(-5px)!important;box-shadow:0 20px 40px -15px rgba(79,70,229,.15)!important;border-color:rgba(79,70,229,.3)!important}.about-profile-picture{width:120px!important;height:120px!important;border-radius:50%!important;object-fit:cover!important;border:4px solid #e0e7ff!important;box-shadow:0 4px 10px rgba(79,70,229,.1)!important;margin-bottom:20px!important}.about-profile-name{font-size:26px!important;font-weight:800!important;margin-bottom:32px!important;color:#1e293b!important}.about-contact-links{display:flex!important;flex-direction:column!important;gap:16px!important;align-items:stretch!important}.about-contact-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:14px 20px!important;border-radius:12px!important;font-size:15px!important;font-weight:600!important;text-decoration:none!important;transition:all .2s ease-in-out!important;box-sizing:border-box!important}.btn-email{background:#f1f5f9!important;color:#475569!important;border:1px solid #e2e8f0!important}.btn-email:hover{background:#e2e8f0!important;color:#1e293b!important}.btn-github{background:#0f172a!important;color:#fff!important}.btn-github:hover{background:#1e293b!important;box-shadow:0 4px 12px rgba(15,23,42,.2)!important}.blog-layout-container{display:flex!important;flex-direction:row!important;gap:32px!important;align-items:flex-start!important;width:100%!important;margin-top:40px!important;margin-bottom:40px!important}.post-list-column{display:flex!important;flex-direction:column!important;gap:16px!important;flex:1!important;min-width:0!important}.postShorten-card{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:12px!important;padding:0!important;margin-bottom:0!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%),0 2px 8px -1px rgba(148,163,184,3%)!important;transition:transform .3s cubic-bezier(.4,0,.2,1),box-shadow .3s cubic-bezier(.4,0,.2,1),border-color .3s!important;box-sizing:border-box!important;width:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}.postShorten-card:hover{transform:translateY(-3px)!important;box-shadow:0 16px 20px -5px rgba(148,163,184,.1),0 8px 8px -5px rgba(148,163,184,4%)!important;border-color:rgba(79,70,229,.4)!important}@media only screen and (min-width:768px){.postShorten-card.has-thumbnail{flex-direction:row!important;align-items:stretch!important}.postShorten-card-image-wrap{width:240px!important;flex-shrink:0!important;height:auto!important;border-bottom:none!important;border-right:1px solid rgba(226,232,240,.5)!important}}.postShorten-card-image-wrap{width:100%;height:160px;overflow:hidden!important;position:relative!important;background:#f1f5f9!important;border-bottom:1px solid rgba(226,232,240,.5)!important}.postShorten-card-image{width:100%!important;height:100%!important;object-fit:cover!important;transition:transform .5s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-image{transform:scale(1.04)!important}.postShorten-card-content{padding:14px 18px!important;display:flex!important;flex-direction:column!important;flex-grow:1!important;justify-content:space-between!important}.postShorten-card-top{display:flex!important;flex-direction:column!important}.postShorten-card-categories{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin-bottom:4px!important}.postShorten-card-category-tag{font-size:10px!important;font-weight:700!important;color:#4f46e5!important;background:#e0e7ff!important;padding:4px 10px!important;line-height:1.25!important;border-radius:9999px!important;text-transform:uppercase!important;letter-spacing:.5px!important;text-decoration:none!important;transition:background-color .15s,color .15s!important}.postShorten-card-category-tag:hover{background:#c7d2fe!important;color:#3730a3!important;text-decoration:none!important}.postShorten-card-title{font-size:22px!important;font-weight:850!important;margin:0 0 2px!important;line-height:1.3!important}.postShorten-card-title a{color:#1e293b!important;text-decoration:none!important;transition:color .15s!important}.postShorten-card-title a:hover{color:#4f46e5!important;text-decoration:none!important}.postShorten-card-meta{display:flex!important;align-items:center!important;gap:12px!important;font-size:11px!important;color:#94a3b8!important;margin-bottom:5px!important}.postShorten-card-meta i{color:#94a3b8!important}.postShorten-card-date,.postShorten-card-readingtime{display:flex!important;align-items:center!important;gap:5px!important}.postShorten-card-excerpt{font-size:13px!important;color:#64748b!important;line-height:1.45!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important;text-overflow:ellipsis!important}.postShorten-card-excerpt p{margin:0!important;padding:0!important;line-height:1.45!important}.postShorten-card-bottom{display:flex!important;flex-direction:column!important;margin-top:6px!important;border-top:1px solid #f1f5f9!important;padding-top:6px!important}.postShorten-card-tags-action{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important}.postShorten-card-tags{display:flex!important;flex-wrap:wrap!important;gap:6px!important}.postShorten-card-tag{font-size:10px!important;font-weight:550!important;color:#64748b!important;background:#f1f5f9!important;padding:4px 10px!important;line-height:1.25!important;border-radius:4px!important;text-decoration:none!important;transition:all .15s!important}.postShorten-card-tag:hover{color:#4f46e5!important;background:#e0e7ff!important;text-decoration:none!important}.postShorten-card-readmore{font-size:12px!important;font-weight:600!important;color:#4f46e5!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;gap:6px!important;transition:color .15s!important}.postShorten-card-readmore i{transition:transform .2s cubic-bezier(.4,0,.2,1)!important}.postShorten-card:hover .postShorten-card-readmore i{transform:translateX(4px)!important}.postShorten-card-readmore:hover{color:#3730a3!important;text-decoration:none!important}.pagination-bar{width:100%!important;background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:16px 24px!important;box-shadow:0 4px 20px -2px rgba(148,163,184,5%)!important;box-sizing:border-box!important;display:flex!important;justify-content:center!important}.pagination{margin:0!important;padding:0!important;display:flex!important;align-items:center!important;gap:15px!important;list-style:none!important}.pagination li{display:inline-block!important;margin:0!important}.pagination-number{font-size:13px!important;color:#64748b!important;font-weight:600!important}.sidebar-right{width:280px!important;flex-shrink:0!important;position:sticky!important;top:90px!important}.sidebar-right-widget{background:#fff!important;border:1px solid rgba(226,232,240,.8)!important;border-radius:16px!important;padding:24px!important;margin-bottom:24px!important;width:100%!important;box-sizing:border-box!important;box-shadow:0 4px 20px -2px rgba(148,163,184,6%)!important;transition:transform .3s ease,box-shadow .3s ease!important}.sidebar-right-widget:hover{transform:translateY(-3px)!important;box-shadow:0 12px 25px -5px rgba(148,163,184,.1)!important}.widget-title{font-size:13px!important;font-weight:800!important;color:#1e293b!important;text-transform:uppercase;letter-spacing:1px!important;margin-top:0;margin-bottom:20px!important;border-bottom:none!important;padding-bottom:0!important;border-left:3px solid #4f46e5!important;padding-left:10px!important;line-height:1.2!important}.widget-list{list-style:none;padding:0;margin:0}.widget-list-item{margin-bottom:12px!important;font-size:13px}.widget-list-item:last-child{margin-bottom:0}.widget-link{display:flex;justify-content:space-between;align-items:center;color:#475569!important;text-decoration:none;transition:all .25s ease!important;font-weight:550!important}.widget-link:hover{color:#4f46e5!important;transform:translateX(3px)!important;text-decoration:none}.widget-link.active{color:#4f46e5!important;font-weight:700!important;padding-left:6px!important;border-left:2px solid #4f46e5!important}.widget-count{background:#f1f5f9!important;color:#64748b!important;font-size:10px!important;font-weight:700!important;padding:2px 8px!important;border-radius:20px!important;transition:all .25s ease!important}.widget-link:hover .widget-count,.widget-link.active .widget-count{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;color:#fff!important}.widget-tag-cloud{display:flex;flex-wrap:wrap;gap:8px!important}.widget-tag-item{font-size:11px!important;font-weight:600!important;color:#475569!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;padding:5px 12px!important;border-radius:20px!important;transition:all .3s cubic-bezier(.165,.84,.44,1)!important;text-decoration:none;display:inline-block}.widget-tag-item:hover,.widget-tag-item.active{color:#fff!important;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)!important;border-color:transparent!important;text-decoration:none}.widget-tag-item:hover{transform:scale(1.05)!important;box-shadow:0 4px 15px rgba(79,70,229,.2)!important}.widget-tag-item.active{box-shadow:0 4px 12px rgba(79,70,229,.15)!important}@media only screen and (max-width:991px){.blog-layout-container{flex-direction:column!important;gap:32px!important}.sidebar-right{width:100%!important;position:static!important;margin-top:20px!important}}@media only screen and (max-width:767px){.header-container{flex-direction:column!important;height:auto!important;padding:12px!important}.header-nav{margin:10px 0 0!important;width:100%!important;justify-content:center!important}.header-nav-list{gap:20px!important}.header-nav-link{line-height:32px!important}.header-right-picture{position:static!important;margin-top:10px!important}body{padding-top:120px!important}#header{height:auto!important}.main-content-wrap{padding-left:16px!important;padding-right:16px!important}.postShorten-card{flex-direction:column!important}.postShorten-card-image-wrap{width:100%!important;height:150px!important;border-right:none!important;border-bottom:1px solid rgba(226,232,240,.5)!important}}</style><header id=header><i id=btn-open-sidebar style=display:none!important></i><div class=header-container><div class=header-title><a class=header-title-link href=https://kevinwang930.github.io/>Kevin wang's blog</a></div><nav class=header-nav><ul class=header-nav-list><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/>Home</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/categories>Categories</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/tags>Tags</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/archives>Archives</a></li><li class=header-nav-item><a class=header-nav-link href=https://kevinwang930.github.io/about/>About</a></li></ul></nav><a class=header-right-picture href=https://kevinwang930.github.io/about/ aria-label=About><img class=header-picture src=https://cdn1.iconfinder.com/data/icons/ninja-things-1/1772/ninja-simple-512.png alt=Author></a></div></header><nav id=sidebar style=display:none!important></nav><div id=main data-behavior class=hasCoverMetaIn><article class=post id=top><div class="post-header main-content-wrap text-left"><h1 class=post-title>Apache Kafka Internals</h1><div class="postShorten-meta post-meta"><time datetime=2024-06-27T19:16:55+08:00>June 27, 2024
 </time><span>in</span>
 <a class=category-link href=https://kevinwang930.github.io/categories/event>event</a>,
-<a class=category-link href=https://kevinwang930.github.io/categories/kafka>kafka</a></div></div><div class="post-content markdown"><div class=main-content-wrap><p>Kafka is an open-source distributed event streaming platform</p><h1 id=concept>Concept</h1><p><code>Servers</code> Kafka is run as a cluster of one or more services that can span multiple data centers or cloud regions.</p><p><code>Brokers</code> one type of server, form the storage layer, store partitions</p><p><code>Clients</code> allow one to read, write and process streams of events</p><p><code>Event</code> records the fact that something happened</p><p><code>Producer</code> Client application that publish(write) events to kafka</p><p><code>Consumer</code> client applications that subscribe to (read and process) these events.</p><p><code>Topics</code> Events are organized and durably stored in topics.</p><p><code>Partition</code> Topics are partitioned, spread over a number of buckets located on different kafka brokers</p><p><img src=https://kevinwang930.github.io/post/data/event/kafka/kafka/images/image.png alt=partition></p><h1 id=network>Network</h1><p>Kafka Uses a binary protocol over TCP. The protocol defines all API as request response message pairs. All messages are size delimited and are made up of the following primitive types</p><pre tabindex=0><code>Boolean
-int8...int64
-varint
-string
-array
-bytes
-records
-</code></pre><ul><li>Common Request and Response Structure</li></ul><pre tabindex=0><code>RequestOrResponse =&gt; Size (RequestMessage | ResponseMessage)
-Size =&gt; int32
-</code></pre><ul><li>Request Message Headers</li></ul><pre tabindex=0><code>Request Header v0 =&gt; request_api_key request_api_version correlation_id 
-request_api_key =&gt; INT16
-request_api_version =&gt; INT16
-correlation_id =&gt; INT32
+<a class=category-link href=https://kevinwang930.github.io/categories/kafka>kafka</a></div></div><div class="post-content markdown"><div class=main-content-wrap><p>Apache Kafka is a distributed event streaming platform built around an append-only commit log. This post introduces Kafka&rsquo;s cluster topology, then walks through the core implementation of <strong>Apache Kafka 4.4</strong>—covering the server and client network layers, the storage engine (segments, indexes, write/read paths, purgatory, and zero-copy), and the Producer and Consumer clients.</p><h1 id=1-overview--cluster-topology>1. Overview & Cluster Topology</h1><p>At its core, Kafka is a distributed, append-only commit log. Events are organized into <strong>topics</strong>, and each topic is split into one or more ordered <strong>partitions</strong> spread across broker nodes. <strong>Producers</strong> batch records and append them to the tail of a partition&rsquo;s <strong>leader</strong> replica, which assigns each record a monotonically increasing 64-bit <strong>offset</strong> and advances its <strong>Log End Offset (LEO)</strong>.</p><p>For fault tolerance, each partition has <strong>follower</strong> replicas on other brokers that continuously pull batches from the leader. Replicas that stay caught up form the <strong>In-Sync Replicas (ISR)</strong>. Once every replica in the ISR has replicated up to an offset, the leader advances the <strong>High Watermark (HW)</strong>—the commit boundary visible to consumers (with <code>READ_COMMITTED</code> consumers further bounded by the <strong>Last Stable Offset / LSO</strong> of open transactions).</p><p><strong>Consumers</strong> pull records sequentially by offset and persist their progress in the internal <code>__consumer_offsets</code> topic. Different <strong>consumer groups</strong> can read the same topic independently at their own pace, while within a single group each partition is assigned to at most one consumer to scale processing horizontally.</p><p><img src=https://kevinwang930.github.io/post/data/event/kafka/kafka/images/image.png alt="Topic partitions and producers"></p><h2 id=11-cluster-topology>1.1 Cluster Topology</h2><p>A Kafka cluster consists of <strong>broker</strong> nodes that store partition message logs and serve client reads and writes, alongside a <strong>controller</strong> role that manages cluster-wide metadata (broker membership, topic creation, partition leader election, and ISR updates).</p><p>For any given partition, one broker hosts the <strong>Leader</strong> replica and other brokers host <strong>Follower</strong> replicas. Replication is <strong>pull-based</strong> rather than push-based:</p><ol><li><strong>A (<code>ProduceRequest</code>)</strong>: The producer sends a batch to the partition leader (Broker 2).</li><li><strong>B (Local append & follower <code>FetchRequest</code>)</strong>: The leader appends the batch to its local <code>Message Log</code> (<code>LEO</code> advances from <code>3</code> to <code>4</code>) and parks the producer in <code>DelayedProduce</code> (for <code>acks=all</code>). Followers (Brokers 1 and 3) continuously pull from the leader via <code>FetchRequest</code>, carrying their <code>fetchOffset</code> and <code>lastFetchedEpoch</code> so the leader can verify log consistency before serving data.</li><li><strong>C (<code>FetchResponse</code> & <code>HW</code> advance)</strong>: The leader returns the new records and current <code>highWatermark</code> in <code>FetchResponse</code>. Followers append the records to their local logs and immediately issue the next <code>FetchRequest</code> at offset <code>4</code>.</li><li><strong>D (<code>ProduceResponse</code>)</strong>: Once all ISR followers report <code>fetchOffset >= 4</code>, the leader advances <code>highWatermark</code> to <code>4</code>, completes <code>DelayedProduce</code>, and acknowledges the producer.</li></ol><p><img src=https://kevinwang930.github.io/post/data/event/kafka/kafka/images/kraft-cluster.jpg alt="Kafka Cluster Partition Message Log Replication"></p><hr><h1 id=2-network>2. Network</h1><p>Kafka communicates over persistent TCP connections using a length-delimited binary request/response protocol built directly on <strong>Java NIO</strong> (<code>Selector</code> and <code>KafkaChannel</code>, shared by both brokers and clients). On the broker side, Kafka uses a <strong>multi-stage Reactor</strong> pipeline to keep socket I/O non-blocking and completely decoupled from disk, replication, and remote-storage work:</p><ol><li><strong>Network Threads</strong> (<code>Processor</code>) read complete requests from the OS <code>Socket Receive Buffer</code> and enqueue them into a bounded <strong>Request Queue</strong> (<code>RequestChannel</code>).</li><li><strong>IO Threads</strong> (<code>KafkaRequestHandler</code>) dequeue requests and execute them against the OS <code>Page Cache</code> (<code>Disk</code>), delegate cold tiered reads to <strong>Tiered Fetch Threads</strong> (<code>RemoteLogManager</code> ↔ <code>Remote Storage</code>), or park requests that must wait on peer brokers/data into the <strong>Purgatory Map</strong> (<code>DelayedOperationPurgatory</code>).</li><li>Completed replies are placed on the originating processor&rsquo;s <strong>Response Queue</strong>, where the <strong>Network Thread</strong> flushes them to the <code>Socket Send Buffer</code> back to the client.</li></ol><p><img src=https://kevinwang930.github.io/post/data/event/kafka/kafka/images/broker-network.jpg alt="Kafka Broker Network and Request Processing Pipeline"></p><h2 id=21-server-network-implementation>2.1 Server Network Implementation</h2><p>In Kafka 4.4, <code>KafkaRaftServer</code>, <code>BrokerServer</code>, <code>ControllerServer</code>, <code>SocketServer</code>, and <code>KafkaApis</code> live in <code>core/</code>, while <code>BrokerLifecycleManager</code> and <code>KRaftMetadataCache</code> live in <code>server/</code> and <code>metadata/</code>.</p><h3 id=server-wiring-kafkaraftserver>Server Wiring (<code>KafkaRaftServer</code>)</h3><p><code>kafka.Kafka.main()</code> unconditionally builds a <code>KafkaRaftServer</code>. Depending on <code>process.roles</code>, <code>KafkaRaftServer</code> instantiates an optional <code>ControllerServer</code>, an optional <code>BrokerServer</code>, and a single <code>SharedServer</code>:</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
 
-
-Request Header v1 =&gt; request_api_key request_api_version correlation_id client_id 
-request_api_key =&gt; INT16
-request_api_version =&gt; INT16
-correlation_id =&gt; INT32
-client_id =&gt; NULLABLE_STRING
-
-
-Request Header v2 =&gt; request_api_key request_api_version correlation_id client_id TAG_BUFFER 
-request_api_key =&gt; INT16
-request_api_version =&gt; INT16
-correlation_id =&gt; INT32
-client_id =&gt; NULLABLE_STRING
-
-Api_key defines api type
-</code></pre><ul><li>Response Message Headers</li></ul><pre tabindex=0><code>Response Header v0 =&gt; correlation_id 
-correlation_id =&gt; INT32
-
-Response Header v1 =&gt; correlation_id TAG_BUFFER 
-correlation_id =&gt; INT32
-</code></pre><p>Other protocol formats can be found in <a href=https://kafka.apache.org/protocol>official doc</a></p><h1 id=producer>Producer</h1><p><code>KafkaProducer</code> A Kafka client that publishes records to the kafka cluster.
-The Producer is thread safe and sharing a single producer instance across threads will generally be faster than having multiple instances
-The <code>send()</code> method is asynchronous. When called, it adds the record to a buffer of pending record sends and immediately return.</p><p><code>RecordAccumulator</code> acts as a queue that accumulates records into <code>MemoryRecords</code></p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>interface Producer&lt;K, V&gt; extends Closeable {
-  Future&lt;RecordMetadata&gt; send(ProducerRecord&lt;K, V&gt; record)
-  void flush()
-}
-class KafkaProducer&lt;K, V&gt; implements Producer {
-    ProducerConfig producerConfig
-    ProducerMetadata metadata
-    RecordAccumulator accumulator
-    Sender sender
-    Thread ioThread
-    Serializer&lt;K&gt; keySerializer
-    Serializer&lt;V&gt; valueSerializer
-    ProducerInterceptors&lt;K, V&gt; interceptors
+class KafkaRaftServer {
+  SharedServer sharedServer
+  Option&lt;BrokerServer&gt; broker
+  Option&lt;ControllerServer&gt; controller
+  startup()
+  shutdown()
 }
 
-class RecordAccumulator {
+class SharedServer {
+  KafkaConfig brokerConfig
+  KafkaConfig controllerConfig
+  KafkaRaftManager raftManager
+  MetadataLoader loader
+  SnapshotEmitter snapshotEmitter
+  SnapshotGenerator snapshotGenerator
+  startForController(listenerInfo)
+  startForBroker()
 }
 
-class Sender implements Runnable {
-  KafkaClient client
-  RecordAccumulator accumulator
-  ProducerMetadata metadata
-  TransactionManager transactionManager
+class ControllerServer {
+  SharedServer sharedServer
+  QuorumController controller
+  SocketServer socketServer
+  ControllerApis controllerApis
+  KafkaRequestHandlerPool controllerApisHandlerPool
+  KRaftMetadataCache metadataCache
 }
 
-class KafkaThread extends Thread 
+class BrokerServer {
+  SharedServer sharedServer
+  BrokerLifecycleManager lifecycleManager
+  SocketServer socketServer
+  KafkaApis dataPlaneRequestProcessor
+  KafkaRequestHandlerPool dataPlaneRequestHandlerPool
+  LogManager logManager
+  ReplicaManager replicaManager
+  GroupCoordinator groupCoordinator
+  TransactionCoordinator transactionCoordinator
+  KRaftMetadataCache metadataCache
+}
 
-class BufferPool
+class QuorumController {
+  KafkaEventQueue queue
+  RaftClient raftClient
+  ClusterControlManager clusterControl
+  ReplicationControlManager replicationControl
+}
+
+class MetadataLoader {
+  KafkaEventQueue eventQueue
+  MetadataImage image
+  Map&lt;String, MetadataPublisher&gt; publishers
+}
+
+class KRaftMetadataCache {
+  volatile MetadataImage currentImage
+}
+
+KafkaRaftServer *-- SharedServer
+KafkaRaftServer *-- &#34;0..1&#34; ControllerServer
+KafkaRaftServer *-- &#34;0..1&#34; BrokerServer
+ControllerServer *-- QuorumController
+SharedServer *-- MetadataLoader
+BrokerServer o-- KRaftMetadataCache
+MetadataLoader ..&gt; KRaftMetadataCache : publishes immutable MetadataImage
+@enduml
+</code></pre><ul><li><strong><code>SharedServer</code></strong>: Owns the node&rsquo;s <code>KafkaRaftManager</code> (networking + Raft log for <code>__cluster_metadata</code>), <code>MetadataLoader</code>, and <code>SnapshotGenerator</code>. Even in combined mode, only one <code>SharedServer</code> exists.</li><li><strong><code>ControllerServer</code> & <code>QuorumController</code></strong>: <code>QuorumController</code> executes all cluster state mutations on a single-threaded <code>KafkaEventQueue</code>, appending metadata records to <code>RaftClient</code> and applying them only after Raft quorum commit. <code>KafkaRaftServer.startup()</code> always starts <code>ControllerServer</code> before <code>BrokerServer</code>, and shuts down <code>BrokerServer</code> before <code>ControllerServer</code>.</li><li><strong><code>BrokerServer</code></strong>: Registers with the active controller via <code>BrokerLifecycleManager</code>, catches up on <code>__cluster_metadata</code> via <code>MetadataLoader</code> (which publishes immutable <code>MetadataImage</code> snapshots into lock-free <code>KRaftMetadataCache</code>), unfences the broker, and finally opens client traffic via <code>socketServer.enableRequestProcessing(...)</code>.</li></ul><h3 id=socketserver-reactor-pipeline><code>SocketServer</code> Reactor Pipeline</h3><p><code>SocketServer</code> implements the broker&rsquo;s multi-stage Reactor pipeline:</p><ul><li><strong><code>DataPlaneAcceptor</code> (1 thread per listener)</strong>: Registers the <code>ServerSocketChannel</code> for <code>OP_ACCEPT</code>, accepts incoming TCP connections, applies connection quotas, and hands accepted <code>SocketChannel</code>s round-robin to <code>Processor</code>s via each processor&rsquo;s <code>newConnections</code> queue. <em>(Note: Kafka 4.4 removed the legacy <code>controlPlaneAcceptor</code>; <code>SocketServer</code> uses <code>DataPlaneAcceptor</code> for both broker data-plane listeners and controller listeners.)</em></li><li><strong><code>Processor</code> (<code>num.network.threads</code> per listener)</strong>: Each processor runs its own NIO <code>Selector</code> loop—reading complete requests from the OS <code>Socket Receive Buffer</code> into <code>RequestChannel.requestQueue</code>, and writing replies from its private <code>responseQueue</code> back to the <code>Socket Send Buffer</code>.</li><li><strong><code>RequestChannel</code></strong>: Bounded handoff bridge between <code>Processor</code> threads and <code>KafkaRequestHandler</code> threads, holding <code>requestQueue</code> (<code>ArrayBlockingQueue</code>) and a prioritized <code>callbackQueue</code> for async completions.</li><li><strong><code>KafkaRequestHandlerPool</code> (<code>num.io.threads</code>)</strong>: Worker threads that pull requests from <code>RequestChannel</code> and invoke <code>KafkaApis.handle(request, requestLocal)</code> (or <code>ControllerApis</code> on controllers), enqueueing responses back to the originating <code>Processor</code>.</li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
+
+class SocketServer {
+  Map&lt;Endpoint, DataPlaneAcceptor&gt; dataPlaneAcceptors
+  RequestChannel dataPlaneRequestChannel
+  MemoryPool memoryPool
+  ConnectionQuotas connectionQuotas
+}
+
+abstract class Acceptor {
+  Selector nioSelector
+  ServerSocketChannel serverChannel
+  List&lt;Processor&gt; processors
+  run()
+  acceptNewConnections()
+}
+
+class DataPlaneAcceptor extends Acceptor
+
+class Processor {
+  int id
+  Selector selector
+  BlockingQueue&lt;SocketChannel&gt; newConnections
+  BlockingDeque&lt;Response&gt; responseQueue
+  Map&lt;String, Response&gt; inflightResponses
+  run()
+}
+
+class Selector {
+  java.nio.channels.Selector nioSelector
+  Map&lt;String, KafkaChannel&gt; channels
+  Map&lt;String, NetworkReceive&gt; completedReceives
+  List&lt;NetworkSend&gt; completedSends
+  poll(timeout)
+}
+
+class KafkaChannel {
+  NetworkReceive receive
+  NetworkSend send
+  TransportLayer transportLayer
+  ChannelMuteState muteState
+}
+
+class RequestChannel {
+  ArrayBlockingQueue&lt;BaseRequest&gt; requestQueue
+  ArrayBlockingQueue&lt;BaseRequest&gt; callbackQueue
+  Map&lt;Integer, Processor&gt; processors
+  sendRequest(Request)
+  sendResponse(Response)
+  receiveRequest(timeout)
+}
+
+class KafkaRequestHandlerPool {
+  List&lt;KafkaRequestHandler&gt; runnables
+}
+
+class KafkaRequestHandler {
+  RequestChannel requestChannel
+  ApiRequestHandler apis
+  RequestLocal requestLocal
+  run()
+}
+
+class KafkaApis {
+  handle(request, requestLocal)
+  handleProduceRequest(request, requestLocal)
+  handleFetchRequest(request)
+}
+
+SocketServer *-- DataPlaneAcceptor
+SocketServer *-- RequestChannel
+Acceptor *-- Processor : round-robin\nnewConnections
+Processor *-- Selector
+Selector *-- KafkaChannel
+Processor --&gt; RequestChannel : sendRequest / responseQueue
+KafkaRequestHandlerPool *-- KafkaRequestHandler
+KafkaRequestHandler --&gt; RequestChannel : receiveRequest
+KafkaRequestHandler --&gt; KafkaApis : handle()
+@enduml
+</code></pre><p>Inside <code>Processor.run()</code> (<code>core/src/main/scala/kafka/network/SocketServer.scala</code>), a single non-blocking loop drives all connections assigned to that processor:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-scala data-lang=scala><span style=display:flex><span><span style=color:#75715e>// SocketServer.scala — Processor.run()
+</span></span></span><span style=display:flex><span><span style=color:#66d9ef>while</span> <span style=color:#f92672>(</span>shouldRun<span style=color:#f92672>.</span>get<span style=color:#f92672>())</span> <span style=color:#f92672>{</span>
+</span></span><span style=display:flex><span>  configureNewConnections<span style=color:#f92672>()</span>   <span style=color:#75715e>// register accepted SocketChannels with OP_READ
+</span></span></span><span style=display:flex><span>  processNewResponses<span style=color:#f92672>()</span>       <span style=color:#75715e>// dequeue responses -&gt; channel.setSend (OP_WRITE) or unmute
+</span></span></span><span style=display:flex><span>  poll<span style=color:#f92672>()</span>                      <span style=color:#75715e>// selector.poll(...) executes non-blocking NIO reads/writes
+</span></span></span><span style=display:flex><span>  processCompletedReceives<span style=color:#f92672>()</span>  <span style=color:#75715e>// mute channel -&gt; requestChannel.sendRequest(req)
+</span></span></span><span style=display:flex><span>  processCompletedSends<span style=color:#f92672>()</span>     <span style=color:#75715e>// remove inflight response -&gt; unmute channel (re-enable OP_READ)
+</span></span></span><span style=display:flex><span>  processDisconnected<span style=color:#f92672>()</span>
+</span></span><span style=display:flex><span>  closeExcessConnections<span style=color:#f92672>()</span>
+</span></span><span style=display:flex><span><span style=color:#f92672>}</span>
+</span></span></code></pre></div><p>Two details make this loop safe and predictable:</p><ol><li><strong>Strict per-connection ordering</strong>: When <code>processCompletedReceives()</code> finishes reading a request from a channel, it calls <code>selector.mute(connectionId)</code> (clearing <code>OP_READ</code>) until <code>processCompletedSends()</code> finishes sending that request&rsquo;s response. A single connection never has two requests racing across worker threads.</li><li><strong>Backpressure via <code>MemoryPool</code></strong>: If <code>RequestChannel</code> fills up or <code>MemoryPool.tryAllocate(...)</code> fails, <code>KafkaChannel.read()</code> mutes the channel until memory is released by <code>KafkaRequestHandler</code>&rsquo;s <code>finally { request.releaseBuffer() }</code>.</li></ol><p>Each worker thread in <code>KafkaRequestHandler.run()</code> (<code>core/src/main/scala/kafka/server/KafkaRequestHandler.scala</code>) drains <code>callbackQueue</code> with priority before polling <code>requestQueue</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-scala data-lang=scala><span style=display:flex><span><span style=color:#75715e>// KafkaRequestHandler.scala — core loop
+</span></span></span><span style=display:flex><span><span style=color:#66d9ef>while</span> <span style=color:#f92672>(!</span>stopped<span style=color:#f92672>)</span> <span style=color:#f92672>{</span>
+</span></span><span style=display:flex><span>  <span style=color:#66d9ef>val</span> req <span style=color:#66d9ef>=</span> requestChannel<span style=color:#f92672>.</span>receiveRequest<span style=color:#f92672>(</span><span style=color:#ae81ff>300</span><span style=color:#f92672>)</span> <span style=color:#75715e>// prioritizes callbackQueue over requestQueue
+</span></span></span><span style=display:flex><span>  req <span style=color:#66d9ef>match</span> <span style=color:#f92672>{</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>case</span> <span style=color:#66d9ef>_:</span> <span style=color:#66d9ef>ShutdownRequest</span> <span style=color:#f92672>=&gt;</span> completeShutdown<span style=color:#f92672>();</span> <span style=color:#66d9ef>return</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>case</span> callback<span style=color:#66d9ef>:</span> <span style=color:#66d9ef>CallbackRequest</span> <span style=color:#f92672>=&gt;</span>
+</span></span><span style=display:flex><span>      callback<span style=color:#f92672>.</span>fun<span style=color:#f92672>().</span>accept<span style=color:#f92672>(</span>requestLocal<span style=color:#f92672>)</span>
+</span></span><span style=display:flex><span>      apis<span style=color:#f92672>.</span>tryCompleteActions<span style=color:#f92672>()</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>case</span> request<span style=color:#66d9ef>:</span> <span style=color:#66d9ef>Request</span> <span style=color:#f92672>=&gt;</span>
+</span></span><span style=display:flex><span>      <span style=color:#66d9ef>try</span> <span style=color:#f92672>{</span>
+</span></span><span style=display:flex><span>        apis<span style=color:#f92672>.</span>handle<span style=color:#f92672>(</span>request<span style=color:#f92672>,</span> requestLocal<span style=color:#f92672>)</span>
+</span></span><span style=display:flex><span>      <span style=color:#f92672>}</span> <span style=color:#66d9ef>finally</span> <span style=color:#f92672>{</span>
+</span></span><span style=display:flex><span>        request<span style=color:#f92672>.</span>releaseBuffer<span style=color:#f92672>()</span> <span style=color:#75715e>// returns buffer to SocketServer.memoryPool
+</span></span></span><span style=display:flex><span>      <span style=color:#f92672>}</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>case</span> <span style=color:#66d9ef>null</span> <span style=color:#66d9ef>=&gt;</span> <span style=color:#75715e>// idle
+</span></span></span><span style=display:flex><span>  <span style=color:#f92672>}</span>
+</span></span><span style=display:flex><span><span style=color:#f92672>}</span>
+</span></span></code></pre></div><h2 id=22-client-network-implementation-networkclient>2.2 Client Network Implementation (<code>NetworkClient</code>)</h2><p>Producer, Consumer, and Admin clients share the same non-blocking NIO engine (<code>NetworkClient</code>) and immutable metadata cache (<code>Metadata</code> / <code>MetadataSnapshot</code>):</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
 
 interface KafkaClient {
-  boolean isReady(Node node, long now)
   boolean ready(Node node, long now)
   void send(ClientRequest request, long now)
   List&lt;ClientResponse&gt; poll(long timeout, long now)
   void wakeup()
-  void disconnect(String nodeId)
-  void close(String nodeId)
 }
 
 class NetworkClient implements KafkaClient {
@@ -81,218 +192,378 @@ class NetworkClient implements KafkaClient {
   MetadataUpdater metadataUpdater
   ClusterConnectionStates connectionStates
   InFlightRequests inFlightRequests
-}
-
-interface Selectable {
-  void send(NetworkSend send)
-  void wakeup()
-  void poll(long timeout)
-}
-
-class Selector implements Selectable {
-  Selector nioSelector
-  Map&lt;String, KafkaChannel&gt; channels
-}
-
-class ProducerMetadata {
-  Map&lt;String, Long&gt; topics
-  Set&lt;String&gt; newTopics
-}
-
-KafkaProducer o-- RecordAccumulator
-KafkaProducer o-right- KafkaThread: ioThread
-KafkaThread o-- Sender
-RecordAccumulator o-- BufferPool
-Sender o-- KafkaClient
-NetworkClient o-- Selectable
-KafkaProducer *-- ProducerMetadata
-</code></pre><h2 id=metadata>Metadata</h2><p><code>Metadata</code> A class encapsulating some of the logic around metadata.
-This class is shared by the client thread(for partitioning) and the background sender thread.</p><p><code>Metadata</code> is maintained for only a subset of topics, which can be added to over time.</p><p><code>MetadataSnapshot</code> An internal immutable snapshot of nodes, topics, and partitions in the kafka cluster.</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>class Metadata implements Closeable {
-  MetadataSnapshot metadataSnapshot
-  List&lt;InetSocketAddress&gt; bootstrapAddresses
-  int updateVersion
-  int requestVersion
-  long lastRefreshMs
-}
-
-class MetadataSnapshot {
-  - unauthorizedTopics: Set&lt;String&gt;
-  - clusterInstance: Cluster
-  - metadataByPartition: Map&lt;TopicPartition, PartitionMetadata&gt;
-  - invalidTopics: Set&lt;String&gt;
-  - topicNames: Map&lt;Uuid, String&gt;
-  - nodes: Map&lt;Integer, Node&gt;
-  - clusterId: String
-  - topicIds: Map&lt;String, Uuid&gt;
-  - controller: Node
-  - internalTopics: Set&lt;String&gt;
-}
-
-class Cluster {
-  List&lt;Node&gt; nodes
-  Node controller
-  Map&lt;TopicPartition, PartitionInfo&gt; partitionsByTopicPartition
-  Map&lt;String, List&lt;PartitionInfo&gt;&gt; partitionsByTopic
-  Map&lt;Integer, List&lt;PartitionInfo&gt;&gt; partitionsByNode
-  Map&lt;Integer, Node&gt; nodesById
-  ClusterResource clusterResource
-  Map&lt;String, Uuid&gt; topicIds
-  Map&lt;Uuid, String&gt; topicNames
-}
-
-class ProducerMetadata {
-  Map&lt;String, Long&gt; topics
-  Set&lt;String&gt; newTopics
-}
-
-Metadata o-- MetadataSnapshot
-MetadataSnapshot o-- Cluster
-Metadata &lt;|-right-  ProducerMetadata
-</code></pre><h2 id=producer-configs>Producer Configs</h2><ul><li><code>batch.size</code>
-Producer will attempt to batch records together into fewer requests whenever multiple records are being sent to the same partition. This setting gives the upper bound of the batch size to be sent.</li><li><code>linger.ms</code>
-The producer groups together any records that arrive in between request transmissions into a single batched request. This setting gives the upper bound on the delay for batching.</li><li><code>retry.backoff.ms</code>
-the amount of time to wait before attempting to retry a failed request to a given topic</li><li><code>retry.backoff.max.ms</code>
-The maximum amount of time in milliseconds to wait when retrying a request to the broker that has repeatedly failed</li><li><code>reconnect.backoff.ms</code></li><li><code>reconnect.backoff.max.ms</code></li></ul><h1 id=server>Server</h1><pre tabindex=0><code class=language-plantuml data-lang=plantuml>class KafaRaftServer {
-  SharedServer sharedServer
-  Option[BrokerServer] broker
-  Option[ControllerServer] controller
-  startup()
-  shutdown()
-}
-
-
-class BrokerServer {
-  SharedServer sharedServer
-  KafkaRaftManager[ApiMessageAndVersion] raftManager
-  BrokerLifecycleManager lifecycleManager
-  AssignmentsManager assignmentsManager
-  KafkaApis dataPlaneRequestProcessor
-  SocketServer socketServer
-  KafkaRequestHandlerPool dataPlaneRequestHandlerPool
-  Option[RemoteLogManager] remoteLogManagerOpt
-  ReplicaManager _replicaManager
-  GroupCoordinator groupCoordinator
-  TransactionCoordinator transactionCoordinator
-  NodeToControllerChannelManager clientToControllerChannelManager
-  AutoTopicCreationManager autoTopicCreationManager
-  KafkaScheduler kafkaScheduler
-  KRaftMetadataCache metadataCache
-}
-
-class SharedServer {
-  KafkaConfig brokerConfig
-  KafkaConfig controllerConfig
-  MetadataLoader loader
-  SnapshotEmitter snapshotEmitter
-  SnapshotGenerator snapshotGenerator
-}
-
-class ControllerServer {
-  SharedServer
-  KafkaConfigSchema
-  BootstrapMetadata
-  
-
-}
-
-class SocketServer {
-  dataPlaneAcceptors
-  dataPlaneRequestChannel
-  memoryPool
-  controlPlaneAcceptorOpt
-  connectionQuotas
-} 
-
-
-KafaRaftServer *-- BrokerServer
-KafaRaftServer *-- SharedServer
-KafaRaftServer *-- ControllerServer
-BrokerServer *-- SocketServer
-</code></pre><h2 id=sharedserver>SharedServer</h2><p><code>SharedServer</code> manages the components which are shared between the BrokerServer and ControllerServer.
-The shared components include the Raft manager, snapshot generator, and metadata loader.
-A KRaft server running in combined mode as both a broker and a controller will still contain only a single SharedServer instance.</p><h2 id=brokerserver>BrokerServer</h2><p>A broker is responsible for</p><ul><li>Storing message data</li><li>serving producer and consumer requests</li><li>managing partitions and replicas</li></ul><h3 id=socketserver>SocketServer</h3><p>Handles new connections, requests and responses to and from broker.</p><ul><li>data-plane<ul><li>handles requests from clients and other brokers in the cluster</li><li>thread model<ul><li>1 Acceptor thread per listener, multiple listeners can be configured in kafkaConfig</li><li>Acceptor has N processor threads that each have their own selector and read requests from sockets. M handler threads that handle requests and produce responses back to the processor threads for writing.</li></ul></li></ul></li><li>control-plane<ul><li>handles requests from controller. This is optional and can be configured by specifying <code>controller.listener.name</code></li><li>thread model<ul><li>1 Acceptor thread handles new connection</li><li>Acceptor has 1 processor thread that has its own selector and read requests from the socket</li><li>1 Handler thread that handles requests and produces responses back to the processor thread for writing.</li></ul></li></ul></li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>abstract class Acceptor extends Runnable {
-  socketServer
-  nioSelector
-  serverChannel
-  thread
-  processors
-  run()
-}
-
-class SocketServer {
-  dataPlaneAcceptors
-  controlPlaneAcceptorOpt
-}
-
-
-class DataPlaneAcceptor extends Acceptor {
-
-}
-class controlPlaneAcceptorOpt extends Acceptor
-
-class Processor {
-  thread
-  selector
-  requestChannel
-  newConnections
-  responseQueue
-  accept(socketChannel)
-
+  ApiVersions apiVersions
 }
 
 class Selector {
-  nioSelector
-  completedReceives
-  completedSends
-  channels
+  java.nio.channels.Selector nioSelector
+  Map&lt;String, KafkaChannel&gt; channels
+  poll(timeout)
 }
 
-class  KafkaChannel {
-  NetworkReceive receive
-  NetworkSend send
-  TransportLayer transportLayer
+class ClusterConnectionStates {
+  Map&lt;String, NodeConnectionState&gt; nodeState
 }
 
-class RequestChannel {
-  requestQueue
-  processors
-  callbackQueue
+class InFlightRequests {
+  int maxInFlightRequestsPerConnection
+  Map&lt;String, Deque&lt;InFlightRequest&gt;&gt; requests
 }
 
-class BrokerServer {
-  dataPlaneRequestHandlerPool
-  groupCoordinator
-  socketServer
-  KafkaApis dataPlaneRequestProcessor
+class Metadata {
+  volatile MetadataSnapshot metadataSnapshot
+  int updateVersion
+  long lastRefreshMs
+  Cluster fetch()
+  updatePartitionLeadership(...)
 }
 
-class KafkaRequestHandlerPool {
-  requestChannel
+class MetadataSnapshot {
+  Cluster clusterInstance
+  Map&lt;TopicPartition, PartitionMetadata&gt; metadataByPartition
+  Map&lt;Integer, Node&gt; nodes
+  Map&lt;String, Uuid&gt; topicIds
 }
 
-class KafkaRequestHandler extends Runnable {
-  requestChannel
-  ApiRequestHandler apis
-  void run()
+NetworkClient *-- Selector
+NetworkClient *-- ClusterConnectionStates
+NetworkClient *-- InFlightRequests
+NetworkClient o-- Metadata : via DefaultMetadataUpdater
+Metadata *-- MetadataSnapshot
+@enduml
+</code></pre><ul><li><strong><code>ClusterConnectionStates</code></strong>: Tracks per-broker connection lifecycle (<code>DISCONNECTED</code> → <code>CONNECTING</code> → <code>CHECKING_API_VERSIONS</code> → <code>READY</code>) with exponential reconnect backoff and DNS IP rotation.</li><li><strong><code>InFlightRequests</code></strong>: Maintains a FIFO <code>Deque&lt;InFlightRequest></code> per broker, capping pipelined requests at <code>max.in.flight.requests.per.connection</code>.</li><li><strong><code>Metadata</code> & <code>MetadataSnapshot</code></strong>: Shared between application and I/O threads. Readers access <code>metadata.fetch()</code> lock-free via <code>volatile MetadataSnapshot</code>. In Kafka 4.x (KIP-951), <code>ProduceResponse</code> and <code>FetchResponse</code> also carry <code>currentLeader</code> info so clients update leadership via <code>metadata.updatePartitionLeadership(...)</code> without waiting for a full <code>Metadata</code> RPC.</li></ul><hr><h1 id=3-storage>3. Storage</h1><p>In Kafka 4.4, the storage engine (<code>UnifiedLog</code>, <code>LocalLog</code>, <code>LogSegment</code>, <code>OffsetIndex</code>, <code>TimeIndex</code>) and purgatory (<code>DelayedOperationPurgatory</code>, <code>DelayedProduce</code>, <code>TimingWheel</code>) have been migrated to Java (<code>storage/</code>, <code>server/</code>, <code>server-common/</code>), while <code>ReplicaManager</code>, <code>Partition</code>, <code>DelayedFetch</code>, and <code>ReplicaFetcherThread</code> remain in <code>core/</code>.</p><h2 id=31-storage-engine-log-segments--sparse-indexes>3.1 Storage Engine (Log Segments & Sparse Indexes)</h2><p>Kafka achieves high disk throughput by turning random I/O into <strong>append-only sequential writes</strong> and delegating caching to the <strong>OS page cache</strong> rather than the JVM heap.</p><p>Each partition replica maps to a <code>UnifiedLog</code> managing a <code>LocalLog</code> whose <code>LogSegments</code> (<code>ConcurrentSkipListMap&lt;Long, LogSegment></code>) stores segments sorted by their <code>baseOffset</code>. Only the highest-offset <strong>active segment</strong> accepts writes; when it reaches <code>segment.bytes</code> (default 1 GiB) or <code>segment.ms</code>, <code>UnifiedLog.maybeRoll()</code> rolls a new segment.</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
+
+class LogManager {
+  Map&lt;TopicPartition, UnifiedLog&gt; currentLogs
 }
 
-class KafkaApis extends ApiRequestHandler {
-
+class UnifiedLog {
+  Object lock
+  LocalLog localLog
+  ProducerStateManager producerStateManager
+  LeaderEpochFileCache leaderEpochCache
+  volatile LogOffsetMetadata highWatermarkMetadata
+  appendAsLeader(records, ...)
+  read(startOffset, maxLength, isolation, minOneMessage)
 }
 
-SocketServer o-- DataPlaneAcceptor
-SocketServer *-- controlPlaneAcceptorOpt
-Acceptor *-- Processor
-Processor *-- Selector
-Selector *-- KafkaChannel
-SocketServer *-- RequestChannel
-BrokerServer *-- SocketServer
-BrokerServer *-- KafkaRequestHandlerPool
-KafkaRequestHandlerPool o-- KafkaRequestHandler
-KafkaRequestHandler *-- RequestChannel
-Processor *-- RequestChannel
-KafkaRequestHandler *-- ApiRequestHandler
-</code></pre><h2 id=controllerserver>ControllerServer</h2><p>Controller server is responsible for:</p><ul><li>Managing the overall state of the kafka cluster</li><li>Electing partition leaders</li><li>Handling administrative operations</li></ul><h1 id=security>security</h1><h2 id=sasl>SASL</h2><p>Simple Authentication and Security Layer(SASL) is a framework for authentication and data security in internet protocols. It decouple authentication mechanisms from application protocols.</p><h3></h3></div></div><div id=post-footer class="post-footer main-content-wrap"><div class=post-footer-tags><span class="text-color-light text-small">TAGGED IN</span><br><a class="tag tag--primary tag--small" href=https://kevinwang930.github.io/tags/event/>event</a>
+class LocalLog {
+  LogSegments segments
+  volatile LogOffsetMetadata nextOffsetMetadata
+  append(lastOffset, records)
+  read(startOffset, maxLength, minOneMessage, maxOffsetMetadata, includeAbortedTxns)
+}
+
+class LogSegment {
+  long baseOffset
+  FileRecords log
+  LazyIndex&lt;OffsetIndex&gt; lazyOffsetIndex
+  LazyIndex&lt;TimeIndex&gt; lazyTimeIndex
+  TransactionIndex txnIndex
+  append(largestOffset, records)
+  read(startOffset, maxSize, maxPositionOpt, minOneMessage)
+}
+
+LogManager *-- UnifiedLog
+UnifiedLog *-- LocalLog
+LocalLog *-- &#34;1..*&#34; LogSegment : ConcurrentSkipListMap&lt;baseOffset, LogSegment&gt;
+@enduml
+</code></pre><p>Every <code>LogSegment</code> consists of four files named after its 20-digit <code>baseOffset</code> (e.g., <code>00000000000000000000.*</code>):</p><table><thead><tr><th>File</th><th>Class</th><th>On-Disk Layout & Purpose</th></tr></thead><tbody><tr><td><code>.log</code></td><td><code>FileRecords</code></td><td>Sequential <code>RecordBatch</code> frames written via <code>FileChannel</code> directly into OS page cache.</td></tr><tr><td><code>.index</code></td><td><code>OffsetIndex</code></td><td>Memory-mapped (<code>MappedByteBuffer</code>) <strong>sparse</strong> index: 8 bytes/entry (<code>4B relativeOffset</code> + <code>4B physicalPosition</code>), appended once every <code>index.interval.bytes</code> (default 4 KiB).</td></tr><tr><td><code>.timeindex</code></td><td><code>TimeIndex</code></td><td>Memory-mapped sparse index: 12 bytes/entry (<code>8B timestamp</code> + <code>4B relativeOffset</code>), used for timestamp-based offset lookup and retention.</td></tr><tr><td><code>.txnindex</code></td><td><code>TransactionIndex</code></td><td>Records aborted transaction ranges (<code>firstOffset</code>, <code>lastOffset</code>, <code>producerId</code>) so <code>READ_COMMITTED</code> consumers can filter out aborted batches.</td></tr></tbody></table><p>Because indexes are sparse and store 4-byte relative offsets (<code>offset - baseOffset</code>), a 1 GiB log segment typically needs only a few megabytes of index data, keeping the hot tail pinned in OS memory.</p><h2 id=32-write-path-deep-dive>3.2 Write Path (Deep Dive)</h2><p>A produce request goes through four phases on the leader broker: <strong>validation & local append</strong>, <strong>delayed ack parking (if <code>acks=all</code>)</strong>, <strong>follower fetch & HW advancement</strong>, and <strong>response completion</strong>.</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+participant &#34;Producer&#34; as P
+participant &#34;SocketServer /\nKafkaApis&#34; as API
+participant &#34;ReplicaManager /\nPartition&#34; as RM
+participant &#34;UnifiedLog /\nLogSegment&#34; as LOG
+participant &#34;DelayedProduce\nPurgatory&#34; as PURG
+participant &#34;Follower\nReplicaFetcherThread&#34; as FOL
+
+== 1. Local Append on Leader ==
+P -&gt; API ++ : ProduceRequest (acks=-1)
+API -&gt; RM ++ : handleProduceAppend() -&gt; appendRecords()
+RM -&gt; RM : Partition.appendRecordsToLeader()\n[check min.insync.replicas under readLock]
+RM -&gt; LOG ++ : UnifiedLog.appendAsLeader()\n[synchronized(lock)]
+LOG -&gt; LOG : LogValidator: validate CRC &amp; assign offsets\nmaybeRoll() &amp; ProducerStateManager check
+LOG -&gt; LOG : LocalLog.append() -&gt; LogSegment.append()\nFileRecords.append() (OS page cache)\nOffsetIndex / TimeIndex sparse update
+LOG --&gt; RM -- : LogAppendInfo (lastOffset, LEO++)
+
+== 2. Park in Purgatory (Non-Blocking) ==
+RM -&gt; PURG ++ : tryCompleteElseWatch(DelayedProduce,\nrequiredOffset = lastOffset + 1)
+PURG -&gt; PURG : add to sharded Watchers &amp;\nTimingWheel (request.timeout.ms)
+PURG --&gt; RM -- : parked (handler thread freed!)
+deactivate RM
+deactivate API
+
+== 3. Follower Replication &amp; High Watermark ==
+FOL -&gt; API ++ : FetchRequest (replicaId, fetchOffset=followerLEO)
+API -&gt; RM ++ : fetchMessages() -&gt; Partition.fetchRecords()
+RM -&gt; LOG : read from local log (isolation=LOG_END)
+RM -&gt; RM : updateFollowerFetchState()\n1. update follower LEO\n2. maybeExpandIsr()\n3. maybeIncrementLeaderHW() [min LEO in ISR]
+RM -&gt; PURG ++ : tryCompleteDelayedRequests()\n-&gt; checkAndComplete(TopicPartitionKey)
+PURG -&gt; PURG : DelayedProduce.tryComplete()\nleaderLog.highWatermark &gt;= requiredOffset?
+PURG -&gt; API : onComplete() -&gt; sendResponse(ProduceResponse)
+API --&gt; P : ProduceResponse (baseOffset, Errors.NONE)
+deactivate PURG
+RM --&gt; API -- : FetchResponse (batches, leaderHW)
+API --&gt; FOL -- : FetchResponse -&gt; appendAsFollower()
+@enduml
+</code></pre><h3 id=step-1-validation-offset-assignment--disk-append>Step 1: Validation, Offset Assignment & Disk Append</h3><ol><li><strong><code>KafkaApis.handleProduceRequest</code></strong> validates authorization and batch format, registers a <code>sendResponseCallback</code> (which enforces quotas and calls <code>requestChannel.sendResponse</code>), and invokes <code>replicaManager.handleProduceAppend(...)</code>.</li><li><strong><code>ReplicaManager.appendRecords</code></strong> validates <code>requiredAcks</code> (<code>-1</code>, <code>0</code>, or <code>1</code>) and calls <code>appendRecordsToLeader</code> → <code>appendToLocalLog</code> → <code>Partition.appendRecordsToLeader</code>.</li><li><strong><code>Partition.appendRecordsToLeader</code></strong> acquires <code>leaderIsrUpdateLock.readLock()</code>, verifies <code>inSyncSize >= min.insync.replicas</code> when <code>requiredAcks == -1</code> (otherwise throws <code>NotEnoughReplicasException</code>), calls <code>leaderLog.appendAsLeader(...)</code>, and calls <code>maybeIncrementLeaderHW(leaderLog)</code> (which immediately advances HW if <code>ISR.size == 1</code>).</li><li><strong><code>UnifiedLog.append</code></strong> acquires the partition&rsquo;s <code>synchronized (lock)</code> monitor and executes:<ul><li><code>LogValidator.validateMessagesAndAssignOffsets(...)</code>: verifies CRC, decompresses only when necessary (e.g., timestamp validation or compression conversion), and assigns sequential offsets starting at <code>localLog.logEndOffset()</code>.</li><li><code>maybeRoll(...)</code>: rolls a new active <code>LogSegment</code> if the current segment cannot fit the batch or exceeded its roll time.</li><li><code>analyzeAndValidateProducerState(...)</code>: checks <code>ProducerStateManager</code> for idempotent sequence numbers (detecting duplicates or <code>OutOfOrderSequenceException</code>) and transaction state.</li><li><code>localLog.append(lastOffset, validRecords)</code>: delegates to <code>segments.activeSegment().append(...)</code> and advances <code>nextOffsetMetadata</code> (LEO = <code>lastOffset + 1</code>).</li></ul></li><li><strong><code>LogSegment.append</code></strong> (<code>storage/src/main/java/org/apache/kafka/storage/internals/log/LogSegment.java</code>) writes sequentially to <code>FileRecords</code> (<code>FileChannel</code>) and updates sparse indexes only when <code>bytesSinceLastIndexEntry > indexIntervalBytes</code>:</li></ol><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// LogSegment.java — sequential append + sparse index update</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> <span style=color:#66d9ef>void</span> <span style=color:#a6e22e>append</span>(<span style=color:#66d9ef>long</span> largestOffset, MemoryRecords records) <span style=color:#66d9ef>throws</span> IOException {
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (records.<span style=color:#a6e22e>sizeInBytes</span>() <span style=color:#f92672>&gt;</span> 0) {
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>int</span> physicalPosition <span style=color:#f92672>=</span> log.<span style=color:#a6e22e>sizeInBytes</span>();
+</span></span><span style=display:flex><span>        ensureOffsetInRange(largestOffset);
+</span></span><span style=display:flex><span>        log.<span style=color:#a6e22e>append</span>(records); <span style=color:#75715e>// FileRecords.append -&gt; records.writeFullyTo(FileChannel)</span>
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>for</span> (RecordBatch batch : records.<span style=color:#a6e22e>batches</span>()) {
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>long</span> batchMaxTimestamp <span style=color:#f92672>=</span> batch.<span style=color:#a6e22e>maxTimestamp</span>();
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>long</span> batchLastOffset <span style=color:#f92672>=</span> batch.<span style=color:#a6e22e>lastOffset</span>();
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>if</span> (batchMaxTimestamp <span style=color:#f92672>&gt;</span> maxTimestampSoFar()) {
+</span></span><span style=display:flex><span>                maxTimestampAndOffsetSoFar <span style=color:#f92672>=</span> <span style=color:#66d9ef>new</span> TimestampOffset(batchMaxTimestamp, batchLastOffset);
+</span></span><span style=display:flex><span>            }
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>if</span> (bytesSinceLastIndexEntry <span style=color:#f92672>&gt;</span> indexIntervalBytes) {
+</span></span><span style=display:flex><span>                offsetIndex().<span style=color:#a6e22e>append</span>(batchLastOffset, physicalPosition);
+</span></span><span style=display:flex><span>                timeIndex().<span style=color:#a6e22e>maybeAppend</span>(maxTimestampSoFar(), shallowOffsetOfMaxTimestampSoFar());
+</span></span><span style=display:flex><span>                bytesSinceLastIndexEntry <span style=color:#f92672>=</span> 0;
+</span></span><span style=display:flex><span>            }
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>int</span> sizeInBytes <span style=color:#f92672>=</span> batch.<span style=color:#a6e22e>sizeInBytes</span>();
+</span></span><span style=display:flex><span>            physicalPosition <span style=color:#f92672>+=</span> sizeInBytes;
+</span></span><span style=display:flex><span>            bytesSinceLastIndexEntry <span style=color:#f92672>+=</span> sizeInBytes;
+</span></span><span style=display:flex><span>        }
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p>Note that Kafka does <strong>not</strong> call <code>fsync</code> on every write by default—durability relies on <strong>in-sync replication across brokers</strong> while the OS flushes dirty page-cache pages asynchronously in the background.</p><h3 id=step-2-acks-semantics--purgatory-timingwheel>Step 2: <code>acks</code> Semantics & Purgatory (<code>TimingWheel</code>)</h3><p>After <code>appendToLocalLog</code> returns, <code>ReplicaManager.appendRecords</code> handles the three <code>acks</code> modes:</p><ul><li><strong><code>acks=0</code></strong>: Immediately sends a <code>NoOpResponse</code> (no response sent over the wire; unmutes the channel).</li><li><strong><code>acks=1</code></strong>: Immediately invokes <code>sendResponseCallback</code> with the assigned <code>baseOffset</code>—durability is only the leader&rsquo;s local page cache.</li><li><strong><code>acks=-1</code> (<code>all</code>)</strong>: <code>ReplicaManager.maybeAddDelayedProduce</code> creates a <code>DelayedProduce</code> waiting for <code>requiredOffset = lastOffset + 1</code> and registers it in <strong><code>delayedProducePurgatory</code></strong> via <code>tryCompleteElseWatch(...)</code>, freeing the <code>KafkaRequestHandler</code> thread immediately.</li></ul><p><strong>How <code>DelayedOperationPurgatory</code> works</strong> (<code>server-common/src/main/java/org/apache/kafka/server/purgatory/</code>):</p><ul><li><strong>512 Sharded Watcher Lists</strong>: Keyed by <code>TopicPartitionOperationKey</code> so unrelated partitions never contend on watcher locks. <code>safeTryCompleteOrElse</code> checks completion <em>before and after</em> inserting into the watch list to eliminate lost wakeups.</li><li><strong>Hierarchical <code>TimingWheel</code> (<code>SystemTimer</code>)</strong>: Tracks request timeouts in O(1) insertion/deletion without per-request threads. The base wheel has <code>tickMs = 1</code> and <code>wheelSize = 20</code> (covering 20 ms); longer timeouts cascade into lazily created overflow wheels (<code>tickMs = 20 ms</code>, <code>400 ms</code>, <code>8000 ms</code>, &mldr;). A single <code>DelayQueue&lt;TimerTaskList></code> wakes the <code>ExpiredOperationReaper</code> thread only when a non-empty bucket expires—avoiding busy ticking.</li></ul><h3 id=step-3-follower-replication--hw-advancement>Step 3: Follower Replication & HW Advancement</h3><p>Each follower runs a <code>ReplicaFetcherThread</code> (<code>core/src/main/scala/kafka/server/ReplicaFetcherThread.scala</code>) that loops <code>maybeTruncate()</code> → <code>maybeFetch()</code>, sending standard <code>FetchRequest</code>s containing its <code>replicaId</code> and <code>fetchOffset = followerLEO</code> to the leader:</p><ol><li>On the leader, <code>Partition.fetchRecords</code> serves batches up to <code>LOG_END</code> and calls <strong><code>Partition.updateFollowerFetchState(...)</code></strong>.</li><li><code>updateFollowerFetchState</code> records the follower&rsquo;s fetch offset as its new LEO, calls <code>maybeExpandIsr(replica)</code> if an out-of-sync follower has caught up, and invokes <strong><code>maybeIncrementLeaderHW(...)</code></strong>.</li><li><code>maybeIncrementLeaderHW</code> computes <code>newHW = min(leaderLEO, min(followerLEO for follower in ISR))</code> and advances <code>leaderLog.highWatermark</code>.</li><li>Whenever the leader&rsquo;s HW advances, <code>Partition.tryCompleteDelayedRequests()</code> calls <code>checkAndComplete(TopicPartitionKey)</code> on both <code>delayedProducePurgatory</code> and <code>delayedFetchPurgatory</code>.</li><li><code>DelayedProduce.tryComplete()</code> calls <code>Partition.checkEnoughReplicasReachOffset(requiredOffset)</code>: once <code>leaderLog.highWatermark >= requiredOffset</code>, it marks the operation complete (<code>forceComplete()</code>), cancels its <code>TimingWheel</code> entry, and invokes <code>onComplete()</code> → <code>requestChannel.sendResponse(ProduceResponse)</code>.</li><li>Meanwhile, on the follower, <code>ReplicaFetcherThread.processPartitionData</code> appends the fetched batches via <code>UnifiedLog.appendAsFollower</code> (preserving leader-assigned offsets without re-assigning) and updates its local HW from the <code>FetchResponse</code>.</li></ol><h2 id=33-read-path-deep-dive>3.3 Read Path (Deep Dive)</h2><p>Kafka&rsquo;s read path is engineered to avoid JVM heap copies: it locates the exact byte range using a page-cache-friendly binary search over the sparse <code>OffsetIndex</code>, wraps the range in a lazy <code>FileRecords</code> slice, parks in <code>DelayedFetch</code> if needed, and streams bytes directly from the OS page cache to the socket via <strong><code>sendfile</code></strong>.</p><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+participant &#34;Consumer&#34; as C
+participant &#34;SocketServer /\nKafkaApis&#34; as API
+participant &#34;ReplicaManager /\nPartition&#34; as RM
+participant &#34;UnifiedLog /\nLocalLog&#34; as LOG
+participant &#34;LogSegment /\nOffsetIndex&#34; as SEG
+participant &#34;DelayedFetch\nPurgatory&#34; as PURG
+participant &#34;PlaintextTransportLayer&#34; as TX
+
+C -&gt; API ++ : FetchRequest (offset, minBytes, maxWaitMs, isolation)
+API -&gt; RM ++ : fetchMessages() -&gt; readFromLog()
+RM -&gt; LOG ++ : Partition.readRecords() -&gt; UnifiedLog.read(FetchIsolation)
+LOG -&gt; LOG : cap maxOffsetMetadata:\nLOG_END | HIGH_WATERMARK | TXN_COMMITTED (LSO)
+LOG -&gt; SEG ++ : segments.floorSegment(startOffset) -&gt; LogSegment.read()
+SEG -&gt; SEG : 1. OffsetIndex.lookup() [warm-section binary search]\n2. FileRecords.searchForOffsetFromPosition() [linear scan]\n3. FileRecords.slice(startPos, fetchSize) [zero-copy view]
+SEG --&gt; LOG -- : FetchDataInfo (FileRecords slice)
+LOG --&gt; RM -- : LogReadResult
+
+alt readableBytes &lt; fetch.min.bytes &amp;&amp; maxWaitMs &gt; 0
+  RM -&gt; PURG ++ : tryCompleteElseWatch(DelayedFetch)
+  note over PURG : Woken by Produce / HW advance\nor TimingWheel expiry
+  PURG -&gt; RM : onComplete() -&gt; readFromLog(readFromPurgatory=true)
+  deactivate PURG
+end
+
+RM -&gt; API -- : sendResponse(FetchResponse with FileRecords slice)
+API -&gt; TX ++ : SendBuilder -&gt; MultiRecordsSend -&gt; DefaultRecordsSend\n-&gt; FileRecords.writeTo() -&gt; transferFrom()
+TX -&gt; C -- : FileChannel.transferTo(pos, count, socketChannel)\n[OS page cache -&gt; NIC sendfile, 0 JVM heap copies]
+deactivate API
+@enduml
+</code></pre><h3 id=step-1-visibility-boundaries-fetchisolation>Step 1: Visibility Boundaries (<code>FetchIsolation</code>)</h3><p><code>KafkaApis.handleFetchRequest</code> creates an incremental/full <code>FetchContext</code> via <code>FetchManager</code> (avoiding repeating unchanged partition metadata on every fetch), maps the request to a <code>FetchIsolation</code>, and calls <code>ReplicaManager.fetchMessages</code> → <code>Partition.readRecords</code> → <code>UnifiedLog.read</code> (<code>storage/src/main/java/org/apache/kafka/storage/internals/log/UnifiedLog.java</code>):</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// UnifiedLog.java — visibility cap by FetchIsolation</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> FetchDataInfo <span style=color:#a6e22e>read</span>(<span style=color:#66d9ef>long</span> startOffset, <span style=color:#66d9ef>int</span> maxLength,
+</span></span><span style=display:flex><span>                          FetchIsolation isolation, <span style=color:#66d9ef>boolean</span> minOneMessage) <span style=color:#66d9ef>throws</span> IOException {
+</span></span><span style=display:flex><span>    checkLogStartOffset(startOffset);
+</span></span><span style=display:flex><span>    LogOffsetMetadata maxOffsetMetadata <span style=color:#f92672>=</span> <span style=color:#66d9ef>switch</span> (isolation) {
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>case</span> LOG_END        <span style=color:#f92672>-&gt;</span> localLog.<span style=color:#a6e22e>logEndOffsetMetadata</span>();    <span style=color:#75715e>// Follower replicas</span>
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>case</span> HIGH_WATERMARK <span style=color:#f92672>-&gt;</span> fetchHighWatermarkMetadata();       <span style=color:#75715e>// READ_UNCOMMITTED consumers</span>
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>case</span> TXN_COMMITTED  <span style=color:#f92672>-&gt;</span> fetchLastStableOffsetMetadata();    <span style=color:#75715e>// READ_COMMITTED consumers</span>
+</span></span><span style=display:flex><span>    };
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> localLog.<span style=color:#a6e22e>read</span>(startOffset, maxLength, minOneMessage,
+</span></span><span style=display:flex><span>                         maxOffsetMetadata, isolation <span style=color:#f92672>==</span> FetchIsolation.<span style=color:#a6e22e>TXN_COMMITTED</span>);
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p>When <code>isolation == TXN_COMMITTED</code>, <code>LocalLog.read</code> also collects aborted transaction metadata from <code>.txnindex</code> (<code>segment.collectAbortedTxns(...)</code>) so the consumer can discard aborted batches locally.</p><h3 id=step-2-sparse-index-lookup--page-cache-friendly-binary-search>Step 2: Sparse Index Lookup & Page-Cache-Friendly Binary Search</h3><p><code>LocalLog.read</code> finds the target <code>LogSegment</code> in O(log S) via <code>segments.floorSegment(startOffset)</code> (<code>ConcurrentSkipListMap.floorEntry</code>), then calls <code>LogSegment.read(...)</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// LogSegment.java — offset translation and zero-copy FileRecords slice</span>
+</span></span><span style=display:flex><span>LogOffsetPosition <span style=color:#a6e22e>translateOffset</span>(<span style=color:#66d9ef>long</span> offset, <span style=color:#66d9ef>int</span> startingFilePosition) <span style=color:#66d9ef>throws</span> IOException {
+</span></span><span style=display:flex><span>    OffsetPosition mapping <span style=color:#f92672>=</span> offsetIndex().<span style=color:#a6e22e>lookup</span>(offset);
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> log.<span style=color:#a6e22e>searchForOffsetFromPosition</span>(offset, Math.<span style=color:#a6e22e>max</span>(mapping.<span style=color:#a6e22e>position</span>(), startingFilePosition));
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> FetchDataInfo <span style=color:#a6e22e>read</span>(<span style=color:#66d9ef>long</span> startOffset, <span style=color:#66d9ef>int</span> maxSize,
+</span></span><span style=display:flex><span>                          Optional<span style=color:#f92672>&lt;</span>Long<span style=color:#f92672>&gt;</span> maxPositionOpt, <span style=color:#66d9ef>boolean</span> minOneMessage) <span style=color:#66d9ef>throws</span> IOException {
+</span></span><span style=display:flex><span>    LogOffsetPosition startOffsetAndSize <span style=color:#f92672>=</span> translateOffset(startOffset);
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (startOffsetAndSize <span style=color:#f92672>==</span> <span style=color:#66d9ef>null</span>) <span style=color:#66d9ef>return</span> <span style=color:#66d9ef>null</span>;
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>int</span> startPosition <span style=color:#f92672>=</span> startOffsetAndSize.<span style=color:#a6e22e>position</span>;
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>int</span> adjustedMaxSize <span style=color:#f92672>=</span> minOneMessage <span style=color:#f92672>?</span> Math.<span style=color:#a6e22e>max</span>(maxSize, startOffsetAndSize.<span style=color:#a6e22e>size</span>) : maxSize;
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>int</span> fetchSize <span style=color:#f92672>=</span> Math.<span style=color:#a6e22e>min</span>((<span style=color:#66d9ef>int</span>) (maxPositionOpt.<span style=color:#a6e22e>get</span>() <span style=color:#f92672>-</span> startPosition), adjustedMaxSize);
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// Returns a lightweight FileRecords view sharing the FileChannel — no bytes read yet</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> <span style=color:#66d9ef>new</span> FetchDataInfo(offsetMetadata, log.<span style=color:#a6e22e>slice</span>(startPosition, fetchSize), ...);
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p>Two subtle optimizations make this lookup fast under high throughput:</p><ol><li><strong>Warm-Section Binary Search (<code>AbstractIndex.indexSlotRangeFor</code>)</strong>: Standard binary search over a large <code>mmap</code>&rsquo;d <code>.index</code> file repeatedly touches the midpoint of the file, triggering OS page faults if older index pages were evicted. Kafka defines <code>warmEntries = 8192 / entrySize</code> (<strong>1,024 entries</strong> for <code>OffsetIndex</code>, i.e., the last 8 KiB / ~2–3 OS pages). If <code>targetOffset > entry[entries - 1 - warmEntries]</code>, binary search runs <strong>only inside the warm tail</strong>, avoiding cold page faults completely on real-time consumers.</li><li><strong>Short Linear Scan + Lazy Slice</strong>: <code>OffsetIndex.lookup</code> returns the largest indexed offset <code>&lt;= startOffset</code> and its byte position. <code>FileRecords.searchForOffsetFromPosition</code> scans batch headers forward from that position (at most ~<code>index.interval.bytes</code>, default 4 KiB) to find the exact batch, and <code>FileRecords.slice(startPosition, fetchSize)</code> returns a view holding <code>(fileChannel, start, end)</code> with <strong>zero heap allocation for record payloads</strong>.</li></ol><h3 id=step-3-long-polling-via-delayedfetch>Step 3: Long Polling via <code>DelayedFetch</code></h3><p>If the initial <code>readFromLog</code> finds fewer than <code>fetch.min.bytes</code> readable bytes (and <code>fetch.max.wait.ms > 0</code>, with no errors or diverging epoch), <code>ReplicaManager.fetchMessages</code> does not waste CPU spinning or sending empty responses. It parks a <strong><code>DelayedFetch</code></strong> (<code>core/src/main/scala/kafka/server/DelayedFetch.scala</code>) in <code>delayedFetchPurgatory</code>:</p><ul><li><code>DelayedFetch.tryComplete()</code> is triggered whenever a produce append or HW advancement calls <code>tryCompleteDelayedRequests()</code>. It checks whether enough bytes have accumulated across the watched partitions (<code>>= fetch.min.bytes</code>)—or completes immediately if leadership changed, a segment rolled/truncated, or the <code>TimingWheel</code> timer (<code>fetch.max.wait.ms</code>) expired.</li><li>On completion, <code>DelayedFetch.onComplete()</code> re-runs <code>replicaManager.readFromLog(..., readFromPurgatory = true)</code> to grab the fresh <code>FileRecords</code> slices and sends the <code>FetchResponse</code>.</li></ul><h3 id=step-4-zero-copy-network-transfer-sendfile>Step 4: Zero-Copy Network Transfer (<code>sendfile</code>)</h3><p>When <code>Processor</code> writes the <code>FetchResponse</code> to the client socket, <code>SendBuilder.writeRecords(...)</code> keeps the <code>FileRecords</code> slice out of the JVM heap by wrapping it in <code>DefaultRecordsSend</code> inside a <code>MultiRecordsSend</code>. On <code>OP_WRITE</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>Processor -&gt; Selector.poll() -&gt; KafkaChannel.write()
+</span></span><span style=display:flex><span>  -&gt; MultiRecordsSend.writeTo(transportLayer)
+</span></span><span style=display:flex><span>    -&gt; DefaultRecordsSend.writeTo()
+</span></span><span style=display:flex><span>      -&gt; FileRecords.writeTo(destChannel, offset, length)
+</span></span><span style=display:flex><span>        -&gt; destChannel.transferFrom(fileChannel, start + offset, count)
+</span></span></code></pre></div><p>For <code>PLAINTEXT</code> connections, <code>PlaintextTransportLayer.transferFrom</code> (<code>clients/src/main/java/org/apache/kafka/common/network/PlaintextTransportLayer.java</code>) invokes Java NIO&rsquo;s <code>FileChannel.transferTo</code>:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// PlaintextTransportLayer.java</span>
+</span></span><span style=display:flex><span><span style=color:#a6e22e>@Override</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>public</span> <span style=color:#66d9ef>long</span> <span style=color:#a6e22e>transferFrom</span>(FileChannel fileChannel, <span style=color:#66d9ef>long</span> position, <span style=color:#66d9ef>long</span> count) <span style=color:#66d9ef>throws</span> IOException {
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>return</span> fileChannel.<span style=color:#a6e22e>transferTo</span>(position, count, socketChannel); <span style=color:#75715e>// Linux sendfile(2)</span>
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><p>On Linux, <code>transferTo</code> issues <code>sendfile(2)</code>, copying bytes directly from the kernel <strong>OS page cache</strong> to the <strong>NIC socket buffer</strong> (via DMA scatter-gather) with <strong>zero copies into user-space JVM heap</strong> and minimal context switches.</p><blockquote><p><strong>TLS/SSL caveat</strong>: For encrypted listeners (<code>SslTransportLayer.transferFrom</code>), the kernel cannot encrypt data directly during <code>sendfile</code>, so Kafka reads chunks into a reusable 32 KiB direct <code>ByteBuffer</code> (<code>fileChannelBuffer</code>) for <code>SSLEngine</code> encryption before writing to the socket.</p></blockquote><hr><h1 id=4-client-internals>4. Client Internals</h1><h2 id=41-producer-internals>4.1 Producer Internals</h2><p><code>KafkaProducer</code> is <strong>thread-safe</strong> and decouples caller threads from network I/O using a two-thread pipeline:</p><ol><li><strong>Application Threads (<code>KafkaProducer.send</code>)</strong>: Run interceptors, serialize key/value, select a partition, and append into per-partition <code>ProducerBatch</code> deques inside <strong><code>RecordAccumulator</code></strong> (allocating memory from <strong><code>BufferPool</code></strong>). <code>send()</code> returns a <code>Future&lt;RecordMetadata></code> immediately without waiting for network I/O.</li><li><strong>Single Background <code>Sender</code> I/O Thread (<code>SenderThread</code>)</strong>: Polls <code>RecordAccumulator</code> for ready batches, groups them by destination <strong>leader broker</strong>, sends pipelined <code>ProduceRequest</code>s via <code>NetworkClient</code>, handles retries/idempotence via <code>TransactionManager</code>, invokes user callbacks, and returns <code>ByteBuffer</code>s to <code>BufferPool</code>.</li></ol><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
+
+class KafkaProducer&lt;K, V&gt; {
+  ProducerMetadata metadata
+  RecordAccumulator accumulator
+  Sender sender
+  Thread ioThread
+  TransactionManager transactionManager
+  Serializer&lt;K&gt; keySerializer
+  Serializer&lt;V&gt; valueSerializer
+  Future&lt;RecordMetadata&gt; send(record, callback)
+}
+
+class RecordAccumulator {
+  CopyOnWriteMap&lt;String, TopicInfo&gt; topicInfoMap
+  BufferPool free
+  IncompleteBatches incomplete
+  append(...)
+  ready(metadataSnapshot, now)
+  drain(metadataSnapshot, nodes, maxSize, now)
+}
+
+class TopicInfo {
+  ConcurrentMap&lt;Integer, Deque&lt;ProducerBatch&gt;&gt; batches
+  BuiltInPartitioner builtInPartitioner
+}
+
+class BufferPool {
+  long totalMemory
+  int poolableSize
+  Deque&lt;ByteBuffer&gt; free
+  Deque&lt;Condition&gt; waiters
+  allocate(size, maxTimeToBlockMs)
+  deallocate(buffer, size)
+}
+
+class ProducerBatch {
+  MemoryRecordsBuilder recordsBuilder
+  List&lt;Thunk&gt; thunks
+  ProduceRequestResult produceFuture
+}
+
+class Sender {
+  KafkaClient client
+  RecordAccumulator accumulator
+  TransactionManager transactionManager
+  runOnce()
+  sendProducerData(now)
+  handleProduceResponse(response, batches, now)
+}
+
+class TransactionManager {
+  ProducerIdAndEpoch producerIdAndEpoch
+  TxnPartitionMap txnPartitionMap
+  PriorityQueue&lt;TxnRequestHandler&gt; pendingRequests
+}
+
+KafkaProducer *-- RecordAccumulator
+KafkaProducer *-- Sender
+KafkaProducer o-- TransactionManager
+RecordAccumulator *-- TopicInfo
+TopicInfo *-- ProducerBatch
+RecordAccumulator *-- BufferPool
+Sender --&gt; RecordAccumulator : ready() / drain()
+Sender --&gt; TransactionManager : PID / seq / txn RPCs
+@enduml
+</code></pre><h3 id=send--batching-path-kafkaproducerdosend--recordaccumulator>Send & Batching Path (<code>KafkaProducer.doSend</code> → <code>RecordAccumulator</code>)</h3><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// KafkaProducer.java — doSend() core flow</span>
+</span></span><span style=display:flex><span>ClusterAndWaitTime clusterAndWaitTime <span style=color:#f92672>=</span> waitOnMetadata(record.<span style=color:#a6e22e>topic</span>(), record.<span style=color:#a6e22e>partition</span>(), nowMs, maxBlockTimeMs);
+</span></span><span style=display:flex><span><span style=color:#66d9ef>byte</span><span style=color:#f92672>[]</span> serializedKey   <span style=color:#f92672>=</span> keySerializerPlugin.<span style=color:#a6e22e>get</span>().<span style=color:#a6e22e>serialize</span>(record.<span style=color:#a6e22e>topic</span>(), record.<span style=color:#a6e22e>headers</span>(), record.<span style=color:#a6e22e>key</span>());
+</span></span><span style=display:flex><span><span style=color:#66d9ef>byte</span><span style=color:#f92672>[]</span> serializedValue <span style=color:#f92672>=</span> valueSerializerPlugin.<span style=color:#a6e22e>get</span>().<span style=color:#a6e22e>serialize</span>(record.<span style=color:#a6e22e>topic</span>(), record.<span style=color:#a6e22e>headers</span>(), record.<span style=color:#a6e22e>value</span>());
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#75715e>// Explicit partition -&gt; key hash -&gt; BuiltInPartitioner (adaptive sticky)</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>int</span> partition <span style=color:#f92672>=</span> partition(record, serializedKey, serializedValue, clusterAndWaitTime.<span style=color:#a6e22e>cluster</span>);
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>RecordAppendResult result <span style=color:#f92672>=</span> accumulator.<span style=color:#a6e22e>append</span>(record.<span style=color:#a6e22e>topic</span>(), partition, timestamp,
+</span></span><span style=display:flex><span>        serializedKey, serializedValue, headers, appendCallbacks, remainingWaitMs, nowMs, cluster);
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>if</span> (transactionManager <span style=color:#f92672>!=</span> <span style=color:#66d9ef>null</span>) {
+</span></span><span style=display:flex><span>    transactionManager.<span style=color:#a6e22e>maybeAddPartition</span>(appendCallbacks.<span style=color:#a6e22e>topicPartition</span>());
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span><span style=color:#66d9ef>if</span> (result.<span style=color:#a6e22e>batchIsFull</span> <span style=color:#f92672>||</span> result.<span style=color:#a6e22e>newBatchCreated</span>) {
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>this</span>.<span style=color:#a6e22e>sender</span>.<span style=color:#a6e22e>wakeup</span>(); <span style=color:#75715e>// wakes NetworkClient.selector immediately</span>
+</span></span><span style=display:flex><span>}
+</span></span><span style=display:flex><span><span style=color:#66d9ef>return</span> result.<span style=color:#a6e22e>future</span>;
+</span></span></code></pre></div><p>Key mechanics inside <code>RecordAccumulator</code>:</p><ul><li><strong>Adaptive Sticky Partitioning (<code>BuiltInPartitioner</code>, KIP-794)</strong>: For keyless records, the producer sticks to one partition until <code>batch.size</code> bytes are accumulated (maximizing batch efficiency), then picks the next partition inversely weighted by each partition&rsquo;s queue depth—automatically steering traffic away from slower brokers.</li><li><strong>Lock-Friendly <code>BufferPool</code></strong>: <code>RecordAccumulator.append()</code> attempts <code>tryAppend()</code> under the partition deque lock; if a new batch is needed, it <strong>releases the deque lock before calling <code>BufferPool.allocate()</code></strong> so waiting for memory never blocks <code>Sender</code> from draining existing batches. Buffers of exact <code>batch.size</code> are recycled in <code>BufferPool.free</code> to avoid GC pressure; if <code>buffer.memory</code> is exhausted, callers wait in a FIFO <code>Condition</code> queue up to <code>max.block.ms</code>.</li></ul><h3 id=background-io-loop-senderrunonce--idempotence>Background I/O Loop (<code>Sender.runOnce</code>) & Idempotence</h3><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// Sender.java — runOnce()</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>void</span> <span style=color:#a6e22e>runOnce</span>() {
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (transactionManager <span style=color:#f92672>!=</span> <span style=color:#66d9ef>null</span>) {
+</span></span><span style=display:flex><span>        transactionManager.<span style=color:#a6e22e>maybeResolveSequences</span>();
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>if</span> (transactionManager.<span style=color:#a6e22e>hasFatalError</span>()) { ... <span style=color:#66d9ef>return</span>; }
+</span></span><span style=display:flex><span>        transactionManager.<span style=color:#a6e22e>bumpIdempotentEpochAndResetIdIfNeeded</span>();
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>if</span> (maybeSendAndPollTransactionalRequest()) {
+</span></span><span style=display:flex><span>            <span style=color:#66d9ef>return</span>; <span style=color:#75715e>// prioritize InitProducerId / AddPartitions / EndTxn</span>
+</span></span><span style=display:flex><span>        }
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>long</span> currentTimeMs <span style=color:#f92672>=</span> time.<span style=color:#a6e22e>milliseconds</span>();
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>long</span> pollTimeout <span style=color:#f92672>=</span> sendProducerData(currentTimeMs); <span style=color:#75715e>// ready() -&gt; drain() -&gt; client.send()</span>
+</span></span><span style=display:flex><span>    client.<span style=color:#a6e22e>poll</span>(pollTimeout, currentTimeMs);            <span style=color:#75715e>// NIO I/O + handleProduceResponse()</span>
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><ol><li><strong><code>accumulator.ready()</code></strong> returns broker nodes that have at least one partition with a full batch (<code>deque.size() > 1 || batch.isFull()</code>), a batch older than <code>linger.ms</code>, memory pressure (<code>free.queued() > 0</code>), or an active <code>flush()</code>.</li><li><strong><code>accumulator.drain()</code></strong> round-robins across partitions owned by each ready broker (up to <code>max.request.size</code>), assigns <strong><code>ProducerIdAndEpoch</code></strong> and monotonic per-partition <strong>sequence numbers</strong> from <code>TransactionManager</code>, seals each <code>ProducerBatch</code> (<code>batch.close()</code>), and groups them into one <code>ProduceRequest</code> per broker.</li><li><strong>Idempotence & Transactions (<code>TransactionManager</code>)</strong>: Enabled by default in Kafka 4.4 (<code>enable.idempotence=true</code>). The broker&rsquo;s <code>ProducerStateManager</code> tracks the last 5 sequence numbers per <code>(ProducerId, Partition)</code>—allowing up to <code>max.in.flight.requests.per.connection=5</code> while guaranteeing <strong>no duplicates</strong> and <strong>strict per-partition ordering</strong> even across retries. For multi-partition atomic writes, <code>TransactionManager</code> drives the transactional state machine (<code>FindCoordinator</code> → <code>InitProducerId</code> → <code>AddPartitionsToTxn</code> → <code>EndTxn</code>) prioritized ahead of data sends.</li></ol><h3 id=key-producer-configs-kafka-44-defaults>Key Producer Configs (Kafka 4.4 Defaults)</h3><table><thead><tr><th>Config</th><th>Default (4.4)</th><th>Role</th></tr></thead><tbody><tr><td><code>acks</code></td><td><code>all</code> (<code>-1</code>)</td><td>Wait for all ISR replicas before acknowledging (<code>0</code>, <code>1</code>, <code>all</code>).</td></tr><tr><td><code>enable.idempotence</code></td><td><code>true</code></td><td>Deduplicates retries and preserves per-partition ordering via PID + sequence numbers.</td></tr><tr><td><code>batch.size</code></td><td><code>16384</code> (16 KiB)</td><td>Target upper bound per partition <code>ProducerBatch</code> (and <code>BufferPool</code> poolable buffer size).</td></tr><tr><td><code>linger.ms</code></td><td><code>5</code> ms</td><td>Time to wait for more records to fill a batch before sending <em>(changed from 0 to 5 ms in Kafka 4.0 / KIP-1030)</em>.</td></tr><tr><td><code>buffer.memory</code></td><td><code>32 MiB</code></td><td>Total memory managed by <code>BufferPool</code> across all pending batches.</td></tr><tr><td><code>max.in.flight.requests.per.connection</code></td><td><code>5</code></td><td>Maximum unacknowledged pipelined requests per broker (<code>&lt;= 5</code> required for idempotence).</td></tr><tr><td><code>delivery.timeout.ms</code></td><td><code>120000</code> ms</td><td>Upper bound on total time from <code>send()</code> to ack (including retries and backoff).</td></tr><tr><td><code>partitioner.adaptive.partitioning.enable</code></td><td><code>true</code></td><td>Enables queue-depth-aware sticky partitioning in <code>BuiltInPartitioner</code>.</td></tr></tbody></table><h2 id=42-consumer-internals>4.2 Consumer Internals</h2><p>Unlike <code>KafkaProducer</code>, <code>KafkaConsumer</code> is <strong>not thread-safe</strong> (enforced via <code>acquireAndEnsureOpen()</code>).</p><p>In <strong>Kafka 4.4</strong>, <code>KafkaConsumer</code> is a thin facade that uses <code>ConsumerDelegateCreator</code> to select one of two implementations based on <code>group.protocol</code>:</p><ul><li><strong><code>ClassicKafkaConsumer</code> (<code>group.protocol=classic</code>, default)</strong>: Single-threaded poll loop driving <code>ConsumerCoordinator</code> (<code>JoinGroup</code>/<code>SyncGroup</code> client-side rebalancing + a separate background heartbeat thread) and <code>Fetcher</code>.</li><li><strong><code>AsyncKafkaConsumer</code> (<code>group.protocol=consumer</code>, KIP-848)</strong>: Decoupled two-thread design where the <strong>Application Thread</strong> communicates via thread-safe event queues and <code>FetchBuffer</code> with a dedicated <strong><code>ConsumerNetworkThread</code></strong>, paired with server-side incremental rebalancing via <code>ConsumerGroupHeartbeat</code>.</li></ul><pre tabindex=0><code class=language-plantuml data-lang=plantuml>@startuml
+top to bottom direction
+
+class KafkaConsumer&lt;K, V&gt; {
+  ConsumerDelegate&lt;K, V&gt; delegate
+  ConsumerRecords&lt;K, V&gt; poll(Duration)
+}
+
+interface ConsumerDelegate&lt;K, V&gt;
+
+package &#34;group.protocol = classic (default)&#34; {
+  class ClassicKafkaConsumer implements ConsumerDelegate {
+    ConsumerNetworkClient client
+    ConsumerCoordinator coordinator
+    Fetcher&lt;K, V&gt; fetcher
+    SubscriptionState subscriptions
+  }
+}
+
+package &#34;group.protocol = consumer (KIP-848)&#34; {
+  class AsyncKafkaConsumer implements ConsumerDelegate {
+    ApplicationEventHandler applicationEventHandler
+    BlockingQueue&lt;BackgroundEvent&gt; backgroundEventQueue
+    FetchBuffer fetchBuffer
+    FetchCollector&lt;K, V&gt; fetchCollector
+    SubscriptionState subscriptions
+  }
+
+  class ApplicationEventHandler {
+    BlockingQueue&lt;ApplicationEvent&gt; applicationEventQueue
+    ConsumerNetworkThread networkThread
+  }
+
+  class ConsumerNetworkThread {
+    NetworkClientDelegate networkClientDelegate
+    FetchRequestManager fetchRequestManager
+    ConsumerHeartbeatRequestManager heartbeatRequestManager
+    CommitRequestManager commitRequestManager
+    OffsetsRequestManager offsetsRequestManager
+    runOnce()
+  }
+}
+
+KafkaConsumer *-- ConsumerDelegate
+AsyncKafkaConsumer *-- ApplicationEventHandler
+ApplicationEventHandler *-- ConsumerNetworkThread
+ConsumerNetworkThread --&gt; FetchBuffer : enqueues CompletedFetch
+AsyncKafkaConsumer --&gt; FetchBuffer : awaits / drains via FetchCollector
+@enduml
+</code></pre><h3 id=poll-prefetch-pipelining--fetchcollector>Poll, Prefetch Pipelining & <code>FetchCollector</code></h3><p>Both <code>ClassicKafkaConsumer</code> and <code>AsyncKafkaConsumer</code> share the same core fetch machinery: <strong><code>AbstractFetch</code></strong> (builds incremental <code>FetchRequest</code>s via <code>FetchSessionHandler</code>), <strong><code>FetchBuffer</code></strong> (thread-safe queue of raw <code>CompletedFetch</code> responses), and <strong><code>FetchCollector</code></strong> (decompresses, validates CRC, filters aborted transactions for <code>READ_COMMITTED</code>, deserializes up to <code>max.poll.records</code>, and advances <code>SubscriptionState</code> offsets).</p><p>In <code>AsyncKafkaConsumer.poll(Duration)</code> (<code>clients/src/main/java/org/apache/kafka/clients/consumer/internals/AsyncKafkaConsumer.java</code>):</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-java data-lang=java><span style=display:flex><span><span style=color:#75715e>// AsyncKafkaConsumer.java — poll() core loop</span>
+</span></span><span style=display:flex><span><span style=color:#66d9ef>do</span> {
+</span></span><span style=display:flex><span>    wakeupTrigger.<span style=color:#a6e22e>maybeTriggerWakeup</span>();
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 1. Submit AsyncPollEvent to ConsumerNetworkThread (reconcile, auto-commit,</span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>//    reset max.poll.interval timer, update positions, trigger fetch requests)</span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>//    and process BackgroundEvents (rebalance listeners, async commit callbacks)</span>
+</span></span><span style=display:flex><span>    checkInflightPoll(timer, firstPass);
+</span></span><span style=display:flex><span>    firstPass <span style=color:#f92672>=</span> <span style=color:#66d9ef>false</span>;
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>// 2. Drain up to max.poll.records from FetchBuffer via FetchCollector</span>
+</span></span><span style=display:flex><span>    <span style=color:#75715e>//    (or await FetchBuffer wakeup until timer expires)</span>
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>final</span> Fetch<span style=color:#f92672>&lt;</span>K, V<span style=color:#f92672>&gt;</span> fetch <span style=color:#f92672>=</span> pollForFetches(timer);
+</span></span><span style=display:flex><span>    <span style=color:#66d9ef>if</span> (<span style=color:#f92672>!</span>fetch.<span style=color:#a6e22e>isEmpty</span>()) {
+</span></span><span style=display:flex><span>        <span style=color:#75715e>// 3. Pipeline next fetch in the background while application processes records</span>
+</span></span><span style=display:flex><span>        sendPrefetches(timer);
+</span></span><span style=display:flex><span>        <span style=color:#66d9ef>return</span> interceptors.<span style=color:#a6e22e>onConsume</span>(<span style=color:#66d9ef>new</span> ConsumerRecords<span style=color:#f92672>&lt;&gt;</span>(fetch.<span style=color:#a6e22e>records</span>(), fetch.<span style=color:#a6e22e>nextOffsets</span>()));
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>} <span style=color:#66d9ef>while</span> (timer.<span style=color:#a6e22e>notExpired</span>());
+</span></span></code></pre></div><p>Meanwhile, <code>ConsumerNetworkThread.runOnce()</code> runs continuously in the background:</p><ol><li>Drains <code>applicationEventQueue</code> via <code>ApplicationEventProcessor</code>.</li><li>Polls every modular <code>RequestManager</code> (<code>FetchRequestManager</code>, <code>ConsumerHeartbeatRequestManager</code>, <code>CommitRequestManager</code>, <code>OffsetsRequestManager</code>) to collect <code>UnsentRequest</code>s.</li><li>Drives <code>NetworkClientDelegate.poll(...)</code>, pushing fetched batches into <code>FetchBuffer</code> (waking the application thread immediately) and posting rebalance/error notifications to <code>backgroundEventQueue</code> so user callbacks still execute safely on the application thread.</li></ol><p><code>ClassicKafkaConsumer.poll(Timer)</code> follows the same logical sequence synchronously on the caller&rsquo;s thread (<code>updateAssignmentMetadataIfNeeded</code> → <code>pollForFetches</code> → <code>sendFetches</code> + <code>transmitSends</code> for pipelining).</p><h3 id=group-coordination-rebalancing--offsets>Group Coordination, Rebalancing & Offsets</h3><table><thead><tr><th>Aspect</th><th>Classic Protocol (<code>group.protocol=classic</code>)</th><th>Consumer Protocol (<code>group.protocol=consumer</code>, KIP-848)</th></tr></thead><tbody><tr><td><strong>Rebalance driver</strong></td><td>Client-side: group leader runs <code>RangeAssignor</code> / <code>CooperativeStickyAssignor</code> during <code>JoinGroup</code> / <code>SyncGroup</code>.</td><td>Server-side: broker&rsquo;s <code>GroupCoordinator</code> computes assignments and reconciles members incrementally.</td></tr><tr><td><strong>Heartbeat RPC</strong></td><td>Separate <code>Heartbeat</code> RPC on a background thread; rebalance stalls all members during stop-the-world sync.</td><td>Unified <code>ConsumerGroupHeartbeat</code> RPC carries subscriptions, member epoch, and incremental partition assignments—only affected partitions pause.</td></tr><tr><td><strong>Offset storage</strong></td><td>Committed via <code>OffsetCommit</code> to the internal compacted topic <code>__consumer_offsets</code>.</td><td>Same <code>__consumer_offsets</code> topic, managed asynchronously by <code>CommitRequestManager</code>.</td></tr><tr><td><strong>Liveness check</strong></td><td><code>session.timeout.ms</code> (heartbeat) + <code>max.poll.interval.ms</code> (app progress).</td><td>Broker-managed session timeout + client-side <code>max.poll.interval.ms</code> poll timer in <code>ConsumerHeartbeatRequestManager</code>.</td></tr></tbody></table><h3 id=key-consumer-configs-kafka-44-defaults>Key Consumer Configs (Kafka 4.4 Defaults)</h3><table><thead><tr><th>Config</th><th>Default (4.4)</th><th>Role</th></tr></thead><tbody><tr><td><code>group.protocol</code></td><td><code>classic</code></td><td>Selects <code>ClassicKafkaConsumer</code> (<code>classic</code>) or KIP-848 <code>AsyncKafkaConsumer</code> (<code>consumer</code>).</td></tr><tr><td><code>fetch.min.bytes</code></td><td><code>1</code> byte</td><td>Minimum data broker accumulates before returning a <code>FetchResponse</code> (triggers <code>DelayedFetch</code>).</td></tr><tr><td><code>fetch.max.wait.ms</code></td><td><code>500</code> ms</td><td>Maximum time broker holds a <code>DelayedFetch</code> when <code>&lt; fetch.min.bytes</code> are available.</td></tr><tr><td><code>max.partition.fetch.bytes</code></td><td><code>1 MiB</code></td><td>Maximum bytes returned per partition in a single fetch (always returns at least 1 batch).</td></tr><tr><td><code>fetch.max.bytes</code></td><td><code>50 MiB</code></td><td>Maximum total bytes returned across all partitions in a single <code>FetchResponse</code>.</td></tr><tr><td><code>max.poll.records</code></td><td><code>500</code></td><td>Maximum records returned per <code>poll()</code> call from <code>FetchCollector</code>.</td></tr><tr><td><code>max.poll.interval.ms</code></td><td><code>300000</code> ms</td><td>Max delay between <code>poll()</code> calls before consumer is considered dead and leaves the group.</td></tr><tr><td><code>enable.auto.commit</code></td><td><code>true</code></td><td>Periodically commits returned offsets every <code>auto.commit.interval.ms</code> (default <code>5000</code> ms).</td></tr><tr><td><code>isolation.level</code></td><td><code>read_uncommitted</code></td><td><code>read_uncommitted</code> reads up to HW; <code>read_committed</code> reads up to LSO and filters aborted txns.</td></tr></tbody></table></div></div><div id=post-footer class="post-footer main-content-wrap"><div class=post-footer-tags><span class="text-color-light text-small">TAGGED IN</span><br><a class="tag tag--primary tag--small" href=https://kevinwang930.github.io/tags/event/>event</a>
 <a class="tag tag--primary tag--small" href=https://kevinwang930.github.io/tags/kafka/>kafka</a></div><div class=post-actions-wrap><nav><ul class="post-actions post-action-nav"><li class=post-action><a class="post-action-btn btn btn--default tooltip--top" href=https://kevinwang930.github.io/post/java/reactor/ data-tooltip="Reactor Project in Java" aria-label="NEXT: Reactor Project in Java"><i class="fa fa-angle-left"></i>
 <span class="hide-xs hide-sm text-small icon-ml">NEXT</span></a></li><li class=post-action><a class="post-action-btn btn btn--default tooltip--top" href=https://kevinwang930.github.io/post/java/spring-cloud/nacos/ data-tooltip="NACOS - service and configuration management" aria-label="PREVIOUS: NACOS - service and configuration management"><span class="hide-xs hide-sm text-small icon-mr">PREVIOUS</span>
 <i class="fa fa-angle-right"></i></a></li></ul></nav><ul class="post-actions post-action-share"><li class="post-action hide-lg hide-md hide-sm"><a class="post-action-btn btn btn--default btn-open-shareoptions" href=#btn-open-shareoptions aria-label="Share this post"><i class="fa fa-share-alt" aria-hidden=true></i></a></li><li class="post-action hide-xs"><a class="post-action-btn btn btn--default" target=new href="https://www.facebook.com/sharer/sharer.php?u=https://kevinwang930.github.io/post/data/event/kafka/kafka/" title="Share on Facebook" aria-label="Share on Facebook"><i class="fab fa-facebook-square" aria-hidden=true></i></a></li><li class="post-action hide-xs"><a class="post-action-btn btn btn--default" target=new href="https://twitter.com/intent/tweet?text=https://kevinwang930.github.io/post/data/event/kafka/kafka/" title="Share on Twitter" aria-label="Share on Twitter"><i class="fab fa-twitter" aria-hidden=true></i></a></li><li class="post-action hide-xs"><a class="post-action-btn btn btn--default" target=new href="https://www.linkedin.com/sharing/share-offsite/?url=https://kevinwang930.github.io/post/data/event/kafka/kafka/" title="Share on Linkedin" aria-label="Share on Linkedin"><i class="fab fa-linkedin" aria-hidden=true></i></a></li><li class=post-action><a class="post-action-btn btn btn--default" href=#disqus_thread aria-label="Leave a comment"><i class="far fa-comment"></i></a></li><li class=post-action><a class="post-action-btn btn btn--default" href=#top aria-label="Back to top"><i class="fa fa-arrow-up" aria-hidden=true></i></a></li></ul></div><div id=disqus_thread><noscript>Please enable JavaScript to view the comments powered by Disqus.</noscript></div><script type=text/javascript>var disqus_config=function(){this.page.url="https://kevinwang930.github.io/post/data/event/kafka/kafka/",this.page.identifier="/post/data/event/kafka/kafka/"};(function(){if(["localhost","127.0.0.1"].indexOf(window.location.hostname)!=-1){document.getElementById("disqus_thread").innerHTML="Disqus comments not available by default when the website is previewed locally.";return}var t,e=document.createElement("script");e.type="text/javascript",e.async=!0,t="blog-kevinwang930",e.src="//"+t+".disqus.com/embed.js",(document.getElementsByTagName("head")[0]||document.getElementsByTagName("body")[0]).appendChild(e)})()</script></div></article><footer id=footer class=main-content-wrap><span class=copyrights>&copy; 2026 Kevin Wang. All Rights Reserved</span></footer></div><div id=bottom-bar class=post-bottom-bar data-behavior><div class=post-actions-wrap><nav><ul class="post-actions post-action-nav"><li class=post-action><a class="post-action-btn btn btn--default tooltip--top" href=https://kevinwang930.github.io/post/java/reactor/ data-tooltip="Reactor Project in Java" aria-label="NEXT: Reactor Project in Java"><i class="fa fa-angle-left"></i>
