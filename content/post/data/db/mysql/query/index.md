@@ -18,56 +18,113 @@ keywords:
 #thumbnailImage: //example.com/image.jpg
 ---
 
-MySQL executes SQL statements across a two-tier architecture in which a stateful SQL server layer (`mysqld`) handles wire framing, grammar parsing, name and type resolution, metadata locking, cost-based query optimization, Volcano iterator execution, and binary-log coordination, while delegating physical row storage, index maintenance, MVCC snapshots, and row-level locking to pluggable storage engines behind the `handler` interface.
+MySQL processes SQL queries across a layered architecture that cleanly separates connection handling, SQL compilation, and query optimization in the server layer (`mysqld`) from physical data storage, indexing, and transactions in pluggable storage engines like InnoDB. This post walks through MySQL's overall architecture and traces the full execution path of a query—from socket accept and wire framing down to Volcano execution and commit.
 
 <!--more-->
 
-# 1. Overview
+# 1. MySQL Architecture Overview
 
-MySQL separates relational query compilation and protocol handling in the **SQL Server Layer** from physical data management in **Storage Engines** (with **InnoDB** as the default transactional engine). The boundary between the two tiers is defined by two C++ abstractions: **`handlerton`** (a singleton per engine managing engine-global operations such as transaction prepare/commit hooks and redo log flushing) and **`handler`** (a per-table-instance cursor interface implemented by `ha_innobase` for point lookups, range scans, index statistics, and row mutations).
+MySQL is organized into four distinct layers, separating relational query processing from physical storage so different storage engines can share the same SQL frontend, optimizer, and replication pipeline:
 
 ![MySQL Server Architecture](images/arch.png)
 
-Every active client session and in-flight statement is anchored by three foundational runtime structures:
+1. **Client Layer (Connectors & Tools)**: Application drivers (JDBC, ODBC, Python, Node.js, Go, C/C++) and CLI tools (`mysql`, MySQL Shell) that connect over TCP or local IPC sockets using the MySQL wire protocol.
+2. **MySQL Server Layer (`mysqld`)**: Handles all storage-engine-agnostic work:
+   * **Connection & Thread Management**: Accepts connections, authenticates clients, manages TLS, and schedules session threads.
+   * **SQL Interface, Parser & Optimizer**: Parses SQL text into a syntax tree, resolves tables/columns/privileges, acquires metadata locks, chooses an execution plan via cost-based optimization, and executes the plan using Volcano iterators.
+   * **Server-Level Services**: Manages views, triggers, stored routines, global caches (such as the table and metadata caches), and the **Binary Log** (used for replication and point-in-time recovery).
+3. **Pluggable Storage Engine Layer**: Manages how rows and indexes are physically stored, cached, locked, and recovered. **InnoDB** is the default transactional ACID engine (clustered B+Tree indexes, Buffer Pool, MVCC snapshots, row/gap/next-key locks, and Redo/Undo logs), while other engines (`Memory`, `MyISAM`, `NDB`) can be selected per table. The server talks to every engine through two C++ interfaces: **`handlerton`** (engine-global hooks such as transaction prepare/commit) and **`handler`** (per-table cursors such as `ha_innobase` for point lookups, range scans, and row mutations).
+4. **Physical Storage Layer (Files & Logs)**: Persists tablespaces (`.ibd` data and index pages), InnoDB Redo/Undo logs, and server-level Binary, Error, General, and Slow Query logs on the filesystem.
 
-* **`THD` (Thread Descriptor)**: Bound 1:1 to an active client session. `THD` owns the network protocol adapter (`Protocol_classic`, `NET`), active query string (`m_query_string`), session system variables (`System_variables`), Metadata Lock context (`MDL_context`), open-table state (`Open_tables_state`), transaction coordinator state (`Transaction_ctx`), diagnostics area (`Diagnostics_area`), and statement memory arena (`Query_arena`).
-* **`LEX` (Lexical & Statement Working Area)**: Owned by `THD` (or by a cached `Prepared_statement`) to hold the compiled representation of one SQL statement: the tree of `Query_expression` and `Query_block` scopes, the global linked list of referenced tables (`Table_ref *query_tables`), and the instantiated command object (`Sql_cmd *m_sql_cmd`).
-* **`MEM_ROOT` (Arena Allocator)**: Embedded via `Query_arena` on `THD`. Rather than calling `malloc`/`free` per AST node, expression `Item`, `AccessPath`, or `RowIterator`, MySQL bump-allocates statement objects monotonically out of contiguous `MEM_ROOT` slabs and reclaims the entire graph in $O(1)$ time via `ClearForReuse()` when the statement ends.
+## 1.1 End-to-End Query Lifecycle
 
-## General Query Processing Steps
+Every SQL statement travels through seven stages from the incoming client packet to the final reply:
 
-A statement moves through seven steps, from the client packet to the reply:
+1. **Network & Connection Management**: The server accepts the connection, authenticates the client, and decodes each incoming wire packet into a command.
+2. **Lexical Analysis, Parsing, & Contextualization**: SQL text is tokenized into an AST, then assembled into query blocks, referenced table lists, expressions, and a command object.
+3. **Table Opening, Metadata Locking, & Semantic Resolution**: Referenced tables are protected from concurrent DDL with metadata locks, opened from the table cache, and bound to real columns and types.
+4. **Server & Storage Engine Locking**: The statement acquires required table locks and attaches a storage-engine transaction before planning begins.
+5. **Logical & Physical Query Optimization**: Predicates are rewritten and simplified, and the cost-based optimizer chooses access paths, join order, and a physical plan.
+6. **Volcano Iterator Compilation & Execution**: The physical plan is compiled into an iterator tree that pulls rows from the storage engine and streams results back over the socket.
+7. **Transaction Commit, Binary Logging, & Statement Teardown**: The server coordinates commit/rollback across the storage engine and binary log, then releases tables, locks, and statement memory.
 
-1. **Network & Connection Management**: The server accepts the connection, authenticates the client, and reads each command from the socket into the session.
-2. **Lexical Analysis, Parsing, & Contextualization**: The SQL text is turned into a syntax tree, then into the statement's query blocks, table list, expressions, and command object.
-3. **Table Opening, Metadata Locking, & Semantic Resolution**: The server protects the referenced tables from concurrent DDL, opens them, and binds names in the statement to real columns and types.
-4. **Server & Storage Engine Locking**: The statement takes the table locks it needs and attaches a storage-engine transaction before planning and execution begin.
-5. **Logical & Physical Query Optimization**: Predicates are rewritten, and a cost-based search chooses access methods, join order, and a physical plan.
-6. **Volcano Iterator Compilation & Execution**: The plan is compiled into a tree of operators that pull rows from the storage engine and send the result back to the client.
-7. **Transaction Commit, Binary Logging, & Statement Teardown**: The statement commits or rolls back so the engine and the binary log agree, then the session releases tables, locks, and statement memory.
+## 1.2 Core Runtime Structures & ACID Cooperation
 
-## ACID Cooperation Across Tiers
+Across those seven stages, every active session and statement is anchored by three lightweight runtime objects:
 
-Relational ACID guarantees emerge from explicit division of responsibilities across the SQL layer and InnoDB across these seven steps:
+* **`THD` (Thread Descriptor)**: Bound 1:1 to a client session, holding its network state (`NET`, `Protocol`), active query string, session variables, metadata lock context (`MDL_context`), open tables, transaction state, diagnostics area, and statement memory arena.
+* **`LEX`**: Holds the compiled representation of one SQL statement—its `Query_expression` / `Query_block` tree, referenced `Table_ref` list, and target `Sql_cmd`.
+* **`MEM_ROOT`**: A per-statement arena allocator embedded in `THD`. Instead of calling `malloc`/`free` per AST node, expression `Item`, or iterator, MySQL bump-allocates statement objects from contiguous slabs and reclaims the entire arena in $O(1)$ time via `ClearForReuse()` at statement end.
 
-* **Atomicity**: InnoDB Undo Logs (`trx_undo_t`) record pre-images for statement savepoint rollback (`Transaction_ctx::STMT`) and full session abort (`Transaction_ctx::SESSION`), while `TC_LOG` (`MYSQL_BIN_LOG`) coordinates cross-subsystem atomicity via XA Two-Phase Commit.
-* **Consistency**: The SQL layer enforces type coercion (`Strict_error_handler`), `CHECK` constraints, triggers, and mid-query schema stability (`MDL`), while InnoDB preserves physical page integrity via the Doublewrite Buffer, Redo Log, and page checksums.
-* **Isolation**: Schema-level isolation is enforced by server Metadata Locks (`MDL_context`); row-level concurrency is governed by InnoDB MVCC (`ReadView` snapshots over Undo version chains) alongside Record, Gap, Next-Key, and Insert-Intention locks.
-* **Durability**: Jointly governed by InnoDB redo flushing (`innodb_flush_log_at_trx_commit`) and binary-log syncing (`sync_binlog`) inside `MYSQL_BIN_LOG::ordered_commit()`.
+Relational **ACID** guarantees are likewise split cleanly between the SQL Server Layer and InnoDB:
+
+| Property | SQL Server Layer (`mysqld`) | Storage Engine (InnoDB) |
+|---|---|---|
+| **Atomicity** | Coordinates cross-engine & binlog atomicity via XA Two-Phase Commit (`MYSQL_BIN_LOG`). | Records row pre-images in Undo Logs (`trx_undo_t`) for statement and transaction rollback. |
+| **Consistency** | Enforces strict type checks, `CHECK` constraints, triggers, and schema stability (`MDL`). | Preserves physical page integrity with Doublewrite Buffer, Redo Log, and page checksums. |
+| **Isolation** | Enforces DDL/DML concurrency with Metadata Locks (`MDL_context`). | Enforces row concurrency with MVCC (`ReadView` + Undo chains) and Record/Gap/Next-Key locks. |
+| **Durability** | Flushes and syncs the Binary Log (`sync_binlog`) during group commit. | Flushes the Redo Log (`innodb_flush_log_at_trx_commit`) on commit. |
 
 ---
 
 # 2. Network & Connection Management
 
-Network and connection management is the entry layer of `mysqld` that turns raw client connections into active SQL sessions. Before any SQL statement can be parsed or executed, the server must expose transport endpoints, accept incoming connections without stalling active clients, pair each connection with an execution context, complete authentication, and continuously decode wire bytes into discrete commands.
+Before any SQL statement can be parsed or executed, `mysqld` must expose transport endpoints, accept incoming clients without stalling active queries, assign each connection an execution thread, authenticate the session, and frame commands over the wire.
 
-Conceptually, this subsystem separates **transport listening**, **session thread scheduling**, and **protocol framing** into three stages:
+### High-Level Network & Threading Model
 
-1. **Listening & Connection Acceptance**: At startup, the server opens platform-appropriate endpoints—TCP sockets alongside local IPC transports such as Unix-domain sockets (or named pipes and shared memory on Windows)—and runs an accept loop that wraps each newly connected client into a transport-agnostic channel.
-2. **Worker Dispatch & Session Lifecycle**: Instead of running queries on the listener thread, the connection handler hands each accepted channel to a worker thread (reusing an idle thread from a pool when available). The worker initializes per-session state, performs the authentication handshake (and optional TLS upgrade), serves requests in a loop, and cleans up on disconnect.
-3. **Wire Framing & Command Dispatch**: Throughout the session, a layered I/O and protocol stack hides socket details from the SQL engine—reassembling Classic protocol packets, managing read timeouts, and extracting each incoming request into a command ready for SQL parsing or lightweight administrative handling.
+MySQL's network layer is built around three straightforward design choices:
 
-The class diagram and subsections below trace how `mysqld` implements each of these stages.
+1. **Multi-Transport Listening**: At startup, the server opens TCP listeners (default port `3306`, plus an optional dedicated admin port `33062`) alongside local IPC endpoints—Unix-domain sockets (`/var/run/mysqld/mysqld.sock`) on Linux/macOS, or Named Pipes and Shared Memory on Windows. Clients connecting to `localhost` automatically use the Unix socket to stay in kernel IPC and bypass the TCP/IP stack.
+2. **One Dedicated Thread Per Connection (Default)**: In MySQL Community Server (`thread_handling = one-thread-per-connection`), a single listener loop accepts sockets via `poll()`/`select()` and hands each connection to **one dedicated OS thread (`pthread`) for its entire lifetime**. A connection **never migrates between threads**, even while completely idle: between commands, its thread simply sleeps in a blocking socket `read()` (bounded by `wait_timeout` / `interactive_timeout`) holding its `THD` state.
+3. **Thread Cache ≠ Multiplexed Thread Pool**: Setting `thread_cache_size > 0` does *not* multiplex multiple live connections onto fewer threads. Instead, when a client **disconnects**, its worker thread destroys the closed `THD` and parks in the thread cache so a *future* connection can reuse the OS thread without paying for `pthread_create()`.
+   * *Why not use a fixed worker thread pool by default?* Unlike stateless HTTP servers, MySQL sessions hold open transactions and InnoDB row locks across statements. In a naive fixed pool, if all workers block waiting on locks held by an idle client, that client's `COMMIT` queues up with no free worker to run it—deadlocking the server. Solving this requires instrumenting blocking waits (`thd_wait_begin` / `thd_wait_end`), priority queues, and stall-triggered oversubscription—capabilities MySQL exposes via a dynamic plugin hook (`Connection_handler_manager::load_connection_handler()`, used by MySQL Enterprise Thread Pool and Percona/MariaDB thread pools).
+
+### Connection Lifecycle Overview
+
+```plantuml
+@startuml
+participant "Client" as C
+participant "Listener Thread\n(Connection_acceptor)" as L
+participant "Connection_handler\n_manager" as M
+participant "Worker pthread\n(handle_connection)" as W
+
+== 1. Accept & Dispatch ==
+C -> L ++ : TCP / AF_UNIX connect
+L -> L : poll()/select() -> accept()\nwrap fd in Channel_info
+L -> M ++ : process_new_connection(Channel_info)
+alt Idle thread parked in thread cache
+  M -> W ++ : enqueue Channel_info &\nsignal COND_thread_cache
+else Cache empty
+  M -> W ++ : mysql_thread_create(handle_connection)
+end
+deactivate M
+deactivate L
+
+== 2. Session Init & Handshake ==
+W -> W : init_new_thd() -> bind THD & Vio
+W --> C : HandshakeV10 (protocol, auth plugin, salt)
+C -> W : HandshakeResponse41 (optional TLS + credentials)
+W --> C : OK / Auth result (thd_prepare_connection)
+
+== 3. Command Loop (Same pthread for entire session) ==
+loop while thd_connection_alive(thd)
+  W -> W : do_command(thd): blocking read\n(timeout = net_wait_timeout, m_server_idle = true)
+  C -> W : Classic Packet (COM_QUERY / COM_STMT_*)
+  W -> W : get_command() -> dispatch_command()
+  W --> C : Resultset / OK / ERR
+end
+
+== 4. Teardown & Thread Cache Recycle ==
+W -> W : close_connection(thd) -> delete thd
+W -> W : block_until_new_connection()\n[park on COND_thread_cache if < thread_cache_size]
+deactivate W
+@enduml
+```
+
+### Core Network & Session Classes
+
+The class diagram below maps those stages directly onto `mysqld`'s C++ implementation:
 
 ```plantuml
 @startuml
@@ -104,6 +161,7 @@ class Connection_handler_manager {
   - Connection_handler *m_connection_handler
   + {static} connection_count : uint
   + process_new_connection(Channel_info *channel_info) : void
+  + load_connection_handler(Connection_handler*) : void
 }
 
 class Per_thread_connection_handler {
@@ -174,9 +232,9 @@ NET *-- Vio
 @enduml
 ```
 
-## 2.1 Creating the listening sockets
+## 2.1 Creating the Listening Sockets & Accept Loop
 
-Startup calls `network_init()`. That function builds a `Mysqld_socket_listener` with the configured bind addresses, the TCP port, and the Unix-socket path, then wraps it in `Connection_acceptor<Mysqld_socket_listener>`. `init_connection_acceptor()` is the call that creates the sockets: it forwards to `Mysqld_socket_listener::setup_listener()`.
+Startup calls `network_init()` (`sql/mysqld.cc`), which builds a `Mysqld_socket_listener` with the configured bind addresses, TCP port, optional admin port, and Unix-socket path, then wraps it in `Connection_acceptor<Mysqld_socket_listener>`. Calling `init_connection_acceptor()` forwards to `Mysqld_socket_listener::setup_listener()` (`sql/conn_handler/socket_connection.cc`):
 
 ```cpp
 static bool network_init(void) {
@@ -207,7 +265,7 @@ static bool network_init(void) {
 }
 ```
 
-`setup_listener()` creates one listening socket per bind address, then the Unix-domain socket when the path is non-empty. Each successful socket is stored in `m_socket_vector` and later registered with `poll()` or `select()`.
+`setup_listener()` creates one listening socket per bind address, then the Unix-domain socket when the path is non-empty. Each listening descriptor is pushed onto `m_socket_vector` and registered with `poll()` (or `select()` where `poll` is unavailable):
 
 ```cpp
 bool Mysqld_socket_listener::setup_listener() {
@@ -251,10 +309,10 @@ bool Mysqld_socket_listener::setup_listener() {
 }
 ```
 
-The first operating-system call that allocates a TCP endpoint is inside `TCP_socket::create_socket()`, reached from `get_listener_socket()`. The function resolves the bind address (`*` means every address, preferring IPv6 `::` when an IPv6 socket can be created, otherwise IPv4 `0.0.0.0`), then binds and listens. Error handling and the bind-retry loop are omitted below. The real function retries `bind()` while the port is still in use, up to `--port-open-timeout`.
+Inside `TCP_socket::create_socket()`, MySQL resolves each bind address (`*` prefers IPv6 `::` when available, otherwise IPv4 `0.0.0.0`), sets `SO_REUSEADDR` on POSIX platforms, binds (retrying up to `--port-open-timeout`), listens with `m_backlog`, and marks the listener non-blocking:
 
 ```cpp
-// TCP_socket::create_socket(): the first socket() for this listening address.
+// TCP_socket::create_socket(): allocate, bind, listen, and set non-blocking.
 MYSQL_SOCKET sock =
     mysql_socket_socket(key_socket_tcpip, cur_ai->ai_family,  // AF_INET or AF_INET6
                         cur_ai->ai_socktype,                  // SOCK_STREAM
@@ -268,17 +326,14 @@ mysql_socket_setsockopt(listener_socket, SOL_SOCKET, SO_REUSEADDR,
                         (char *)&option_flag, sizeof(option_flag));
 #endif
 
-// listener_socket is the MYSQL_SOCKET returned by create_socket().
-// `a` is the addrinfo chosen for that family. Bind, then mark it as a listener.
 mysql_socket_bind(listener_socket, a->ai_addr, a->ai_addrlen);
 mysql_socket_listen(listener_socket, static_cast<int>(m_backlog));
 mysql_sock_set_nonblocking(listener_socket);
 ```
 
-The Unix-domain listener is a separate `socket()` with family `AF_UNIX`. It is bound to a pathname (`mysqld_unix_port`, typically `/var/run/mysqld/mysqld.sock`) rather than an IP address, and then placed in the same `poll()` set as the TCP sockets. Clients connecting to `localhost` (or omitting the host) use this path so bytes stay in kernel IPC without entering the IP stack, whereas `127.0.0.1` or `--protocol=TCP` routes over the TCP loopback interface.
+The Unix-domain listener (`Unix_socket::get_listener_socket()`) uses `AF_UNIX`, unlinks any stale socket file from a prior run, binds to the filesystem pathname (`mysqld_unix_port`), and enters the same `poll()` set as the TCP sockets:
 
 ```cpp
-// Unix_socket::get_listener_socket(): local socket, not an IP endpoint.
 MYSQL_SOCKET listener_socket =
     mysql_socket_socket(key_socket_unix, AF_UNIX, SOCK_STREAM, 0);
 
@@ -289,7 +344,6 @@ my_stpcpy(UNIXaddr.sun_path, m_unix_sockname.c_str());
 unlink(m_unix_sockname.c_str());  // drop a stale socket file from a previous run
 
 mysql_socket_set_thread_owner(listener_socket);
-
 int option_enable = 1;
 mysql_socket_setsockopt(listener_socket, SOL_SOCKET, SO_REUSEADDR,
                         (char *)&option_enable, sizeof(option_enable));
@@ -298,7 +352,7 @@ mysql_socket_listen(listener_socket, (int)m_backlog);
 mysql_sock_set_nonblocking(listener_socket);
 ```
 
-Once the server is operational, the listener thread blocks in the acceptor loop. `listen_for_connection_event()` waits in `poll()` or `select()`, calls `accept()` on the ready listening socket, and wraps the new file descriptor in `Channel_info_local_socket` or `Channel_info_tcpip_socket`. `process_new_connection()` is where that channel leaves the listener thread and enters a session thread.
+Once startup finishes, the main thread enters `connection_event_loop()`. `listen_for_connection_event()` blocks in `poll()`/`select()`, calls `accept()` on the ready listening socket, and wraps the client descriptor into `Channel_info_tcpip_socket` or `Channel_info_local_socket` before handing it to `Connection_handler_manager::process_new_connection()` (which checks `max_connections`—reserving one extra slot for `SUPER`/admin—and forwards to the active `Connection_handler`):
 
 ```cpp
 void Connection_acceptor<Listener>::connection_event_loop() {
@@ -312,11 +366,11 @@ void Connection_acceptor<Listener>::connection_event_loop() {
 }
 ```
 
-On Linux the main thread calls `connection_event_loop()` directly after startup. On Windows (`_WIN32`), `setup_conn_event_handler_threads()` starts a dedicated thread per enabled transport (`Mysqld_socket_listener`, plus `Named_pipe_listener` when `enable-named-pipe` is set and `Shared_mem_listener` when `shared-memory` is set), and each of those threads calls the same loop.
+On Windows (`_WIN32`), `setup_conn_event_handler_threads()` spawns one listener thread per enabled transport (`Mysqld_socket_listener`, plus `Named_pipe_listener` and `Shared_mem_listener`), each executing the same loop.
 
-## 2.2 Thread Cache Handoff & Worker Session Loop
+## 2.2 Thread Cache Handoff & Dedicated Worker Loop
 
-The `Channel_info` produced by `accept()` is what `Per_thread_connection_handler::add_connection()` receives. It first tries to hand the channel to a worker already parked on `COND_thread_cache`. Only when no cached thread is waiting does it pay for `mysql_thread_create()` and start `handle_connection()`:
+Under the default `SCHEDULER_ONE_THREAD_PER_CONNECTION` handler (`sql/conn_handler/connection_handler_per_thread.cc`), `Per_thread_connection_handler::add_connection()` first attempts to wake a cached pthread already parked on `COND_thread_cache`. Only when the cache is empty does it spawn a new OS thread running `handle_connection()`:
 
 ```cpp
 bool Per_thread_connection_handler::add_connection(Channel_info *channel_info) {
@@ -339,7 +393,7 @@ bool Per_thread_connection_handler::add_connection(Channel_info *channel_info) {
 }
 ```
 
-Inside `handle_connection()`, an outer `for (;;)` loop allows a single POSIX thread to serve many sequential client lifecycles across its lifetime. For each `Channel_info`, it constructs `THD`, runs `thd_prepare_connection(thd)` (emitting the initial `HandshakeV10` packet, negotiating TLS if requested, and verifying credentials via the user's authentication plugin), executes commands in `do_command(thd)` until disconnect, tears down `THD`, and parks in `block_until_new_connection()`:
+Inside `handle_connection()`, an outer `for (;;)` loop lets one OS pthread serve multiple *sequential* connections over its lifetime, while the inner `while (thd_connection_alive(thd))` loop pins an active connection to that exact pthread until disconnect:
 
 ```cpp
 // Session thread started by add_connection(), or woken from the thread cache.
@@ -349,14 +403,16 @@ extern "C" void *handle_connection(void *arg) {
   my_thread_init();
 
   for (;;) {
-    THD *thd = init_new_thd(channel_info);
+    THD *thd = init_new_thd(channel_info);  // allocates THD, binds stack & thread-locals
     if (thd == nullptr) break;
 
     thd_manager->add_thd(thd);
 
+    // Emit HandshakeV10, negotiate optional TLS, authenticate via plugin (login_connection)
     if (thd_prepare_connection(thd)) {
       handler_manager->inc_aborted_connects();
     } else {
+      // Dedicated loop: stays on this pthread even while idle between commands
       while (thd_connection_alive(thd)) {
         if (do_command(thd)) break;
       }
@@ -370,7 +426,7 @@ extern "C" void *handle_connection(void *arg) {
     delete thd;
 
     if (connection_events_loop_aborted()) break;
-    // Park thread in cache if blocked_pthread_count < thread_cache_size
+    // Recycle pthread into thread cache if blocked_pthread_count < thread_cache_size
     channel_info = Per_thread_connection_handler::block_until_new_connection();
     if (channel_info == nullptr) break;
   }
@@ -380,15 +436,30 @@ extern "C" void *handle_connection(void *arg) {
 }
 ```
 
+*(Note: When a dynamic thread-pool plugin is installed, `Connection_handler_manager::load_connection_handler()` swaps `Per_thread_connection_handler` for a `Plugin_connection_handler` that watches idle sockets with `epoll`/`kqueue` and dispatches statements across worker groups.)*
+
 ## 2.3 Classic Wire Framing & `do_command()` Dispatch
 
-Every MySQL Classic packet read or written through `NET` carries a **4-byte header**: a 3-byte little-endian payload length ($0 \dots 16{,}777{,}215$, i.e., $2^{24}-1$) plus a 1-byte wrapping sequence ID (`pkt_nr`, reset to `0` on each new client command via `net_new_transaction()`). Payloads $\ge 16\text{ MiB} - 1\text{ B}$ are split across contiguous $16\text{ MiB} - 1\text{ B}$ frames up to `max_allowed_packet` and reassembled into `NET::buff` by `my_net_read()`.
+Every MySQL Classic packet read or written through `NET` (`sql/net_serv.cc`) begins with a **4-byte header** (3-byte little-endian payload length + 1-byte wrapping sequence ID `pkt_nr`), followed by a 1-byte command opcode (`enum_server_command`) and command payload:
 
-At the top of each request iteration, `do_command()` clears the previous statement's `Diagnostics_area`, sets the socket read timeout to `net_wait_timeout` (idle session timeout; once header bytes arrive, mid-packet reads switch to `net_read_timeout`), extracts the command via `Protocol_classic::get_command()`, and dispatches to `dispatch_command()`:
+```text
+ 0               1               2               3
+ 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|            payload_length (24-bit little-endian) | seq_id (8) |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|  command (8)  |             payload (variable) ...            |
++---------------------------------------------------------------+
+```
+
+* **`payload_length` (3 B, little-endian)**: Byte length of `command + payload` (`0 .. 16,777,215`, i.e., `16 MiB - 1 B`). Payloads `>= 16 MiB - 1 B` are split across consecutive `0xFFFFFF`-byte frames up to `max_allowed_packet` and reassembled into `NET::buff` by `my_net_read()`.
+* **`seq_id` (`pkt_nr`, 1 B)**: Incremented on each packet within an exchange and reset to `0` at the start of every new client command via `net_new_transaction()`.
+* **`command` (1 B)**: Identifies the client RPC (`COM_QUERY = 0x03`, `COM_STMT_PREPARE = 0x16`, `COM_STMT_EXECUTE = 0x17`, `COM_PING = 0x0e`, `COM_QUIT = 0x01`, etc.).
+
+At the start of each command cycle, `do_command()` (`sql/sql_parse.cc`) resets the previous statement's diagnostics area, sets the socket read timeout to **`net_wait_timeout`** (the idle session timeout), marks `thd->m_server_idle = true`, and blocks inside `Protocol_classic::get_command()` waiting for the next packet. Once a command arrives, it switches the timeout to **`net_read_timeout`** for active I/O and forwards to `dispatch_command()`:
 
 ```cpp
 // One iteration per client command, on the session thread, after the handshake.
-// The fd under thd->net.vio is the accepted socket (TCP or AF_UNIX).
 bool do_command(THD *thd) {
   NET *net = thd->get_protocol_classic()->get_net();
   enum enum_server_command command = COM_SLEEP;
@@ -398,6 +469,7 @@ bool do_command(THD *thd) {
   thd->clear_error();
   thd->get_stmt_da()->reset_diagnostics_area();
 
+  // Idle wait: blocks in socket read until next packet, disconnect, or wait_timeout
   my_net_set_read_timeout(net, thd->variables.net_wait_timeout);
   net_new_transaction(net);
 
@@ -439,7 +511,7 @@ int Protocol_classic::get_command(COM_DATA *com_data,
 * **`COM_STMT_PREPARE` / `COM_STMT_EXECUTE`**: Routes to `mysqld_stmt_prepare()` (compiling and storing a `Prepared_statement` in `thd->stmt_map`) or `mysqld_stmt_execute()` (binding binary `Item_param` values and executing over `Protocol_binary`).
 * **`COM_INIT_DB` / `COM_PING` / `COM_QUIT`**: Handles lightweight administrative commands directly without invoking the SQL parser.
 
-Active worker threads, connection protocols, and thread-cache hit rates are exposed via Performance Schema and global status variables:
+Active worker threads, transport types, and thread-cache hit rates can be inspected directly at runtime:
 
 ```sql
 SHOW FULL PROCESSLIST;
